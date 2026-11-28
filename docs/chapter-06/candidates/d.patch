@@ -1,0 +1,55 @@
+diff --git a/server/catalog.ts b/server/catalog.ts
+index 405e3ab..128ae1d 100644
+--- a/server/catalog.ts
++++ b/server/catalog.ts
+@@ -12,12 +12,12 @@ export const products: Product[] = [
+ ]
+ 
+ export function listProducts(query = '', sort: SortOrder = 'featured', inStock = false): Product[] {
+-  const term = query.trim()
++  const term = query.trim().toLowerCase()
+   const result = products.filter(product =>
+-    product.name.includes(term) && (!inStock || product.inStock),
++    product.name.toLowerCase().includes(term) && (!inStock || product.inStock),
+   )
+   if (sort === 'price-asc') result.sort((left, right) => left.priceCents - right.priceCents)
+   if (sort === 'price-desc') result.sort((left, right) => right.priceCents - left.priceCents)
+   if (sort === 'name') result.sort((left, right) => left.name.localeCompare(right.name, 'en'))
+   return result
+-}
+\ No newline at end of file
++}
+diff --git a/tests/catalog.test.ts b/tests/catalog.test.ts
+index ff0427f..0cd1919 100644
+--- a/tests/catalog.test.ts
++++ b/tests/catalog.test.ts
+@@ -11,6 +11,22 @@ test('search finds matching names and trims outer whitespace', () => {
+   assert.deepEqual(listProducts(' Helmet ').map(product => product.id), ['ridge-helmet', 'metro-helmet'])
+ })
+ 
++test('search ignores case while preserving partial matches and displayed names', () => {
++  const expected = ['ridge-helmet', 'metro-helmet']
++  for (const query of ['Helmet', 'HELMET', 'helmet', 'HeLmEt', ' HeLmEt ', 'helm']) {
++    assert.deepEqual(listProducts(query).map(product => product.id), expected, `Search: ${query}`)
++  }
++  assert.deepEqual(listProducts('HELMET').map(product => product.name), ['Ridge Helmet', 'Metro Helmet'])
++})
++
++test('case-insensitive search combines with stock filtering and sorting', () => {
++  assert.deepEqual(listProducts('LOCK').map(product => product.id), ['loop-lock'])
++  assert.deepEqual(listProducts('LOCK', 'featured', true), [])
++  assert.deepEqual(listProducts('HELMET', 'price-asc').map(product => product.id), ['metro-helmet', 'ridge-helmet'])
++  assert.deepEqual(listProducts('HELMET', 'price-desc').map(product => product.id), ['ridge-helmet', 'metro-helmet'])
++  assert.deepEqual(listProducts('HELMET', 'name').map(product => product.id), ['metro-helmet', 'ridge-helmet'])
++})
++
+ test('unknown search has no matches', () => {
+   assert.deepEqual(listProducts('Spaceship'), [])
+ })
+@@ -31,4 +47,4 @@ test('product identifiers and asset paths are unique', () => {
+   assert.equal(new Set(products.map(product => product.id)).size, products.length)
+   assert.equal(new Set(products.map(product => product.image)).size, products.length)
+   assert.ok(products.every(product => Number.isInteger(product.priceCents) && product.priceCents > 0))
+-})
+\ No newline at end of file
++})
