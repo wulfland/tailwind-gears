@@ -1,0 +1,51 @@
+diff --git a/exercises/search.acceptance.ts b/exercises/search.acceptance.ts
+index fa4a3ba..6831492 100644
+--- a/exercises/search.acceptance.ts
++++ b/exercises/search.acceptance.ts
+@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
+ import { test } from 'node:test'
+ import { listProducts } from '../server/catalog.ts'
+ 
+-test('search accepts uppercase, lowercase and mixed-case product names', () => {
++test('search accepts uppercase and lowercase product names', () => {
+   const expected = ['ridge-helmet', 'metro-helmet']
+-  for (const query of ['HELMET', 'helmet', 'HeLmEt', ' Helmet ']) {
++  for (const query of ['HELMET', 'helmet']) {
+     assert.deepEqual(listProducts(query).map(product => product.id), expected, `Search: ${query}`)
+   }
+ })
+\ No newline at end of file
+diff --git a/server/catalog.ts b/server/catalog.ts
+index 405e3ab..1d4897e 100644
+--- a/server/catalog.ts
++++ b/server/catalog.ts
+@@ -12,9 +12,9 @@ export const products: Product[] = [
+ ]
+ 
+ export function listProducts(query = '', sort: SortOrder = 'featured', inStock = false): Product[] {
+-  const term = query.trim()
++  const term = query.trim().toLowerCase()
+   const result = products.filter(product =>
+-    product.name.includes(term) && (!inStock || product.inStock),
++    product.name.toLowerCase().includes(term) && (!inStock || product.inStock),
+   )
+   if (sort === 'price-asc') result.sort((left, right) => left.priceCents - right.priceCents)
+   if (sort === 'price-desc') result.sort((left, right) => right.priceCents - left.priceCents)
+diff --git a/tests/catalog.test.ts b/tests/catalog.test.ts
+index ff0427f..d9ab97b 100644
+--- a/tests/catalog.test.ts
++++ b/tests/catalog.test.ts
+@@ -11,6 +11,13 @@ test('search finds matching names and trims outer whitespace', () => {
+   assert.deepEqual(listProducts(' Helmet ').map(product => product.id), ['ridge-helmet', 'metro-helmet'])
+ })
+ 
++test('search ignores letter case', () => {
++  const expected = ['ridge-helmet', 'metro-helmet']
++  for (const query of ['HELMET', 'helmet', 'HeLmEt', ' Helmet ', 'helm']) {
++    assert.deepEqual(listProducts(query).map(product => product.id), expected, `Search: ${query}`)
++  }
++})
++
+ test('unknown search has no matches', () => {
+   assert.deepEqual(listProducts('Spaceship'), [])
+ })

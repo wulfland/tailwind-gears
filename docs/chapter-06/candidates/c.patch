@@ -1,0 +1,40 @@
+diff --git a/server/catalog.ts b/server/catalog.ts
+index 405e3ab..0610666 100644
+--- a/server/catalog.ts
++++ b/server/catalog.ts
+@@ -12,9 +12,9 @@ export const products: Product[] = [
+ ]
+ 
+ export function listProducts(query = '', sort: SortOrder = 'featured', inStock = false): Product[] {
+-  const term = query.trim()
++  const term = query.trim().toLowerCase()
+   const result = products.filter(product =>
+-    product.name.includes(term) && (!inStock || product.inStock),
++    (term === '' || product.name.toLowerCase().split(' ').includes(term)) && (!inStock || product.inStock),
+   )
+   if (sort === 'price-asc') result.sort((left, right) => left.priceCents - right.priceCents)
+   if (sort === 'price-desc') result.sort((left, right) => right.priceCents - left.priceCents)
+diff --git a/tests/catalog.test.ts b/tests/catalog.test.ts
+index ff0427f..af49f10 100644
+--- a/tests/catalog.test.ts
++++ b/tests/catalog.test.ts
+@@ -11,6 +11,19 @@ test('search finds matching names and trims outer whitespace', () => {
+   assert.deepEqual(listProducts(' Helmet ').map(product => product.id), ['ridge-helmet', 'metro-helmet'])
+ })
+ 
++test('search matches whole words in the product name regardless of case', () => {
++  const expected = ['ridge-helmet', 'metro-helmet']
++  for (const query of ['Helmet', 'HELMET', 'helmet', 'HeLmEt', ' helmet ']) {
++    assert.deepEqual(listProducts(query).map(product => product.id), expected, `Search: ${query}`)
++  }
++  assert.deepEqual(listProducts('bottle').map(product => product.id), ['everyday-bottle', 'trail-bottle'])
++})
++
++test('case-insensitive search combines with sorting and stock filtering', () => {
++  assert.deepEqual(listProducts('HELMET', 'name').map(product => product.id), ['metro-helmet', 'ridge-helmet'])
++  assert.deepEqual(listProducts('lock', 'featured', true), [])
++})
++
+ test('unknown search has no matches', () => {
+   assert.deepEqual(listProducts('Spaceship'), [])
+ })

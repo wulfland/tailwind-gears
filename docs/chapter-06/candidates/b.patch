@@ -1,0 +1,49 @@
+diff --git a/server/catalog.ts b/server/catalog.ts
+index 405e3ab..1d4897e 100644
+--- a/server/catalog.ts
++++ b/server/catalog.ts
+@@ -12,9 +12,9 @@ export const products: Product[] = [
+ ]
+ 
+ export function listProducts(query = '', sort: SortOrder = 'featured', inStock = false): Product[] {
+-  const term = query.trim()
++  const term = query.trim().toLowerCase()
+   const result = products.filter(product =>
+-    product.name.includes(term) && (!inStock || product.inStock),
++    product.name.toLowerCase().includes(term) && (!inStock || product.inStock),
+   )
+   if (sort === 'price-asc') result.sort((left, right) => left.priceCents - right.priceCents)
+   if (sort === 'price-desc') result.sort((left, right) => right.priceCents - left.priceCents)
+diff --git a/tests/catalog.test.ts b/tests/catalog.test.ts
+index ff0427f..f9f91e9 100644
+--- a/tests/catalog.test.ts
++++ b/tests/catalog.test.ts
+@@ -11,6 +11,18 @@ test('search finds matching names and trims outer whitespace', () => {
+   assert.deepEqual(listProducts(' Helmet ').map(product => product.id), ['ridge-helmet', 'metro-helmet'])
+ })
+ 
++test('search matches product names regardless of case', () => {
++  for (const query of ['Helmet', 'HELMET', 'helmet', 'HeLmEt', '  hElMeT  ', '  eLm  ']) {
++    assert.deepEqual(listProducts(query).map(product => product.id), ['ridge-helmet', 'metro-helmet'], `Search: ${query}`)
++  }
++})
++
++test('case-insensitive search preserves sorting', () => {
++  assert.deepEqual(listProducts('HELMET', 'price-asc').map(product => product.id), ['metro-helmet', 'ridge-helmet'])
++  assert.deepEqual(listProducts('HELMET', 'price-desc').map(product => product.id), ['ridge-helmet', 'metro-helmet'])
++  assert.deepEqual(listProducts('HELMET', 'name').map(product => product.id), ['metro-helmet', 'ridge-helmet'])
++})
++
+ test('unknown search has no matches', () => {
+   assert.deepEqual(listProducts('Spaceship'), [])
+ })
+@@ -18,6 +30,9 @@ test('unknown search has no matches', () => {
+ test('stock filtering can be combined with search', () => {
+   assert.equal(listProducts('', 'featured', true).length, 7)
+   assert.deepEqual(listProducts('Lock', 'featured', true), [])
++  assert.deepEqual(listProducts('lOcK').map(product => product.id), ['loop-lock'])
++  assert.deepEqual(listProducts('lOcK', 'featured', true), [])
++  assert.deepEqual(listProducts('hElMeT', 'featured', true).map(product => product.id), ['ridge-helmet', 'metro-helmet'])
+ })
+ 
+ test('sorting leaves source order intact', () => {
