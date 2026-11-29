@@ -2,7 +2,7 @@
 
 The chapter can be read without doing the activity or using the worksheets. This guide keeps the activity's starting point, instructions, expected result, and reading-resumption point together, and it holds the two worksheets the chapter's later sections mention. The product data is fictional. Two of the five proposed fixes are real pull requests from the author's repository and three are constructed for the exercise; the team and career examples in the worksheets are constructed too. Nothing here authorizes changes in the author's repository.
 
-The activity runs entirely on your machine. It works in a clone of your fork or in a plain clone of the author's repository, with or without the Chapter 3 search fix in your fork's `main`, because it starts from the author's baseline on a scratch branch that you delete afterward. It creates no issue, no pull request, and no branch on GitHub. Do not fix the search in your fork from the scratch branch, and do not implement the category feature.
+The activity runs entirely on your machine, on a scratch branch that you delete afterward. It works in a clone of your fork or of the author's repository. The five candidates are changes to the unfixed search, so a fork whose `main` already contains the Chapter 3 search fix starts from the author's baseline instead; the first step shows how. It creates no issue, no pull request, and no branch on GitHub. Do not fix the search in your fork from the scratch branch, and do not implement the category feature.
 
 - [Judging five proposed fixes before running them](#judging-five-proposed-fixes-before-running-them)
 - [Worksheets](#worksheets): a team-profile sheet and a growth plan
@@ -44,20 +44,32 @@ The repository's working agreement, [`.github/copilot-instructions.md`](../../.g
 
 ### Preparing a scratch branch
 
-1. Create a scratch branch from the author's baseline. In a clone of your fork, add the author's repository as a remote first; skip the first line if `git remote -v` already lists `upstream`:
+1. In your clone, on `main`, install the dependencies and run the acceptance check:
 
 ```sh
-git remote add upstream https://github.com/wulfland/tailwind-gears.git
-git fetch upstream
-git switch --no-track -c practice/ch06-judging upstream/main
+npm ci
+npm run test:exercise
+```
+
+The check must fail, which is intended: it fails as long as the search is case-sensitive, and the five candidates are changes to that unfixed search. Then create the scratch branch:
+
+```sh
+git switch -c practice/ch06-judging
+```
+
+If the check passes instead, your `main` already contains the search fix of Chapter 3, and none of the candidates applies to it. Create the scratch branch from the author's baseline:
+
+```sh
+git fetch https://github.com/wulfland/tailwind-gears.git main
+git switch -c practice/ch06-judging FETCH_HEAD
 npm ci
 ```
 
-In a plain clone of the author's repository, `git switch -c practice/ch06-judging` on an up-to-date `main` and `npm ci` do the same. The branch must contain the unfixed search; `npm run test:exercise` fails on it, which is intended.
+`git fetch` downloads the author's `main` and changes none of your branches; `FETCH_HEAD` is Git's name for the commit it just downloaded. The same three commands help if `docs/chapter-06/` is missing in your clone because you created your fork before this guide existed.
 
 ### Recording your judgment
 
-2. Read the five descriptions below, then open each diff in [`candidates/`](candidates/) in your editor or with `git apply --stat` and `cat`. The descriptions are shortened; for the two real pull requests they summarize the original.
+2. Read the five descriptions below, then open each patch file in [`candidates/`](candidates/) in your editor or on GitHub and read its diff. The descriptions are shortened; for the two real pull requests they summarize the original.
 
 ```text
 Candidate A
@@ -107,7 +119,7 @@ failed before, because the new regression test covers the others.
 
 ### Asking the system
 
-4. Apply each candidate in turn, run the checks and the probe, list the files it touches, and reverse it before the next one. For candidate A:
+4. Try the candidates one at a time. Each candidate is a patch file: it holds a diff, the same content a pull request shows under __Files changed__. For candidate A:
 
 ```sh
 git apply docs/chapter-06/candidates/a.patch
@@ -117,9 +129,17 @@ git apply --stat docs/chapter-06/candidates/a.patch
 git apply -R docs/chapter-06/candidates/a.patch
 ```
 
-Repeat with `b.patch` to `e.patch`. `git status --short` must print nothing between two candidates; if it lists a file, the reverse step was skipped.
+The five lines do this:
 
-The first two commands are the repository's own checks. The probe, [`probe.ts`](probe.ts), runs three searches that neither of them contains: part of a word (`elm`), two words (`ridge helmet`), and a stray character (`(`). On the unfixed baseline it prints:
+- `git apply` with a patch file makes the patch's changes in your working files, as if you had typed them. It creates no commit, and `git diff` shows what changed.
+- `npm run check` and `npm run test:exercise` are the repository's own checks, which now run against the candidate.
+- The probe runs three searches that neither check contains.
+- `git apply --stat` changes nothing. It prints the files the patch touches and the number of changed lines in each.
+- `git apply -R` applies the patch in reverse. That takes candidate A out again and leaves your files as they were before the first line.
+
+Then run the same five lines with `b.patch`, and so on to `e.patch`. Before each new candidate, `git status --short` must print nothing. If it lists a file, the last candidate is still applied; `git restore .` discards every uncommitted change on the scratch branch and brings the baseline back.
+
+The probe, [`probe.ts`](probe.ts), searches for part of a word (`elm`), for two words (`ridge helmet`), and for a stray character (`(`). On the unfixed baseline it prints:
 
 ```text
 part of a word, "elm":       ridge-helmet, metro-helmet
