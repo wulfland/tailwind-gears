@@ -7,21 +7,29 @@ Use **your fork** and practice branches that you delete afterward. Both activiti
 - [Checking that Copilot reads your instructions](#checking-that-copilot-reads-your-instructions)
 - [Taking one function through explain, refactor, test, and document](#taking-one-function-through-explain-refactor-test-and-document)
 
-GitHub product instructions were checked against official documentation on November 29, 2026. Each activity has a route that needs no Copilot plan. The editor steps need Copilot Chat in an editor; Copilot Free is enough, and each chat or agent request counts against its monthly allowance. On a personal Copilot plan, read the setting __Allow GitHub to use my data for AI model training__ in your Copilot settings before you start (see [Managing GitHub Copilot policies as an individual subscriber](https://docs.github.com/en/copilot/how-tos/manage-your-account/manage-policies)). Nothing here starts a session in the cloud or creates a cloud resource. Public practice material must not contain real customer information or credentials.
+GitHub product instructions were checked against official documentation on November 29, 2026, and the pages on custom instructions again on December 3, 2026. Each activity has a route that needs no Copilot plan. The editor steps need Copilot Chat in an editor; Copilot Free is enough, and each chat or agent request counts against its monthly allowance. On a personal Copilot plan, read the setting __Allow GitHub to use my data for AI model training__ in your Copilot settings before you start (see [Managing GitHub Copilot policies as an individual subscriber](https://docs.github.com/en/copilot/how-tos/manage-your-account/manage-policies)). Nothing here starts a session in the cloud or creates a cloud resource. Public practice material must not contain real customer information or credentials.
 
 The files are the script [`check-instructions.mjs`](check-instructions.mjs), the instruction file [`tests.instructions.md`](tests.instructions.md), and the script [`predict.ts`](predict.ts). The results quoted below were observed on the author's machine on November 29, 2026, with Node.js 26.12. Do not claim an observation unless you made it.
 
 ## Checking that Copilot reads your instructions
 
-**Starting point:** Git, Node.js 24 LTS, and a local clone of your fork. The script needs no Copilot plan and no installed dependencies. Steps 5 and 6 need Copilot Chat in an editor. Allow about 20 minutes.
+**Starting point:** Git, Node.js 24 LTS, and a local clone of your fork. Steps 1 to 4 need no Copilot plan and no installed dependencies. Steps 5 to 8 need Copilot Chat in an editor. Allow about 20 minutes.
 
-The activity separates three questions that are easy to confuse:
+### What you are doing and why
 
-- **Can the file apply at all?** A path-specific instruction file applies only to files that match its `applyTo` pattern. A pattern with a typo matches nothing, and nothing tells you. The script answers this question.
-- **Did Copilot load the file?** The references of a chat answer, or your editor's logs, answer this one.
-- **Did Copilot follow it?** Only the output can tell you, and only for that one answer.
+Imagine that your team wants Copilot to follow four rules whenever it writes a test, for example to compare product ids and never to change a file in `exercises/`. The rules concern only tests, so they belong in a path-specific instruction file: a file whose header names the files it applies to. The repository-wide file, `.github/copilot-instructions.md`, stays as it is.
 
-### Adding a path-specific instruction file
+A file like this can fail without telling you. When its pattern does not match your test files, or your editor does not load it, Copilot answers as it did before, and no message appears. In this activity you add the file and then check, in order, the three things that have to be true before a rule in it can have an effect:
+
+| Part | Question | How you find out | Copilot needed |
+| --- | --- | --- | --- |
+| 1 | Can the file apply to your test files at all? | A script lists the files that each pattern matches | No |
+| 2 | Did Copilot load the file for a request about a test? | The references of a chat answer | Yes |
+| 3 | Did Copilot follow the rules in it? | You read the test that Copilot proposes | Yes |
+
+The order matters, because each answer depends on the one before it: a file that cannot apply is never loaded, and a file that was not loaded cannot be followed. It is also the order in which to look when Copilot ignores a rule in your own repository. The chapter's section *Checking that an instruction is read* gives the background.
+
+### Setting up
 
 1. Create a practice branch. `git switch -c` creates a branch and switches to it:
 
@@ -29,14 +37,14 @@ The activity separates three questions that are easy to confuse:
 git switch -c practice/ch07-instructions
 ```
 
-2. Copy the guide's instruction file for tests into the folder where Copilot looks for path-specific files:
+2. Copy the guide's instruction file for tests into `.github/instructions`, the folder where Copilot looks for path-specific files. The baseline has no such folder:
 
 ```sh
 mkdir -p .github/instructions
 cp docs/chapter-07/tests.instructions.md .github/instructions/tests.instructions.md
 ```
 
-The baseline has no `.github/instructions` folder. The file starts with a header whose `applyTo` key holds two patterns, separated by a comma, and continues with four rules:
+Open the copied file. The header between the two `---` lines holds `applyTo`, the patterns for the files that the rules are meant for: here all TypeScript files under `tests` and all under `exercises`, separated by a comma. The four rules follow:
 
 ```markdown
 ---
@@ -51,7 +59,9 @@ applyTo: "tests/**/*.ts,exercises/**/*.ts"
 - Never edit, delete, or weaken a file in `exercises/`.
 ```
 
-### Checking the patterns
+### Part 1: Can the file apply?
+
+A pattern is easy to get wrong, and a wrong pattern looks much like a right one. The script shows which files each pattern reaches, so that you do not have to guess.
 
 3. Run the script. It reads the instruction files, asks Git for the files in the repository, and lists what each pattern matches. It changes nothing and calls no service:
 
@@ -69,7 +79,9 @@ Observed on the baseline:
 No problems found.
 ```
 
-The first line is the repository-wide file, the working agreement, which needs no pattern. The script follows the rules GitHub documents for `applyTo` (see [Adding repository custom instructions for GitHub Copilot](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions)) and reads every pattern from the root of the repository, as the Visual Studio Code [custom instructions reference](https://code.visualstudio.com/docs/agents/reference/custom-instructions-reference) describes:
+Read the output from the top. The first line is the repository-wide file, the working agreement, which has no pattern and applies to every request. Under the path-specific file, each pattern has a line with the number of files it matches and up to three examples. Both patterns match files, the three test files and the acceptance check, so the rules can reach every file they were written for.
+
+The script follows the rules GitHub documents for `applyTo` (see [Adding repository custom instructions for GitHub Copilot](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions)) and reads every pattern from the root of the repository, as the Visual Studio Code [custom instructions reference](https://code.visualstudio.com/docs/agents/reference/custom-instructions-reference) describes:
 
 | Pattern | Matches |
 | --- | --- |
@@ -79,7 +91,7 @@ The first line is the repository-wide file, the working agreement, which needs n
 | `tests/**/*.ts` | TypeScript files anywhere under `tests` |
 | `**` | Every file |
 
-4. Break the file on purpose. Open `.github/instructions/tests.instructions.md`, change `tests/**/*.ts` to `test/**/*.ts`, save, and run the script again. Observed:
+4. Now produce the failure once, so that you recognize it later. Open `.github/instructions/tests.instructions.md`, change `tests/**/*.ts` to `test/**/*.ts`, as a typo would, save, and run the script again. Observed:
 
 ```text
 .github/copilot-instructions.md: applies to every request in this repository, 1387 characters
@@ -90,13 +102,17 @@ The first line is the repository-wide file, the working agreement, which needs n
 1 problem(s) found.
 ```
 
-The script also ends with exit code 1, so a workflow could run it as a check. The documentation describes no warning from Copilot in this situation: the rules for tests would simply not reach it. Correct the pattern and run the script once more until it prints `No problems found.`
+The pattern matches nothing, which means that the four rules would never reach a test file. The documentation describes no warning from Copilot in this situation. The script reports the problem and ends with exit code 1, so a workflow could run it as a check.
 
-### Asking Copilot
+Repair the file before you go on: change `test/**/*.ts` back to `tests/**/*.ts`, save, and run the script until it prints `No problems found.` again. Parts 2 and 3 use the repaired file.
 
-Skip this part if you have no Copilot plan; the result of the activity does not depend on it.
+If you have no Copilot plan, continue with *Cleaning up*. You have answered the first question, and it is the only one of the three that a script can answer.
 
-5. Open the repository in your editor and start a new chat with Copilot. Attach `tests/catalog.test.ts` and send this request. Do not accept the edit; you only need the answer:
+### Part 2: Did Copilot load the file?
+
+A pattern that matches does not prove that your editor uses the file. To find out, you send two requests and compare their references, the list of files that Copilot used for an answer. The first request is about a test file, which a pattern matches. The second is about `server/catalog.ts`, which no pattern matches. If everything works as documented, the first answer lists both instruction files and the second lists only the repository-wide one.
+
+5. Send the first request. Open the repository folder in your editor and start a new chat with Copilot. Attach `tests/catalog.test.ts` to the request, in Visual Studio Code with __Add Context__ in the chat input, and send:
 
 ```text
 Add one test to this file: a search for "Bottle" sorted by ascending
@@ -104,20 +120,47 @@ price returns everyday-bottle before trail-bottle. Follow the style of
 the existing tests.
 ```
 
-Then start another new chat, attach `server/catalog.ts`, and ask what `listProducts()` does. For each answer, open its list of references and fill in the table:
+Copilot answers with a test. You need the answer, not the test in your file: if your editor offers to apply or keep the change, decline. A change that reached the file anyway is removed in *Cleaning up*.
 
-| Request | `.github/copilot-instructions.md` listed | `tests.instructions.md` listed |
+6. Send the second request. Start another new chat, so that nothing from the first request is carried over, attach `server/catalog.ts`, and send:
+
+```text
+What does listProducts() in this file do?
+```
+
+7. Open the references of each answer and look for the two instruction files. In Visual Studio Code the list is the __References__ section of the response, which its documentation promises only where it is available. Note what you see:
+
+| Request | Instruction file | Expected | You saw |
+| --- | --- | --- | --- |
+| The test for `tests/catalog.test.ts` | `.github/copilot-instructions.md` | Listed | |
+| | `.github/instructions/tests.instructions.md` | Listed | |
+| The question about `server/catalog.ts` | `.github/copilot-instructions.md` | Listed | |
+| | `.github/instructions/tests.instructions.md` | Not listed | |
+
+The expectations come from the documentation of December 3, 2026, and not from an observation. What you see is the result, and it means one of three things:
+
+- **It is as expected.** Your editor loads the path-specific file where a pattern matches, and only there.
+- **The path-specific file is missing for the first request.** Your editor did not include it. According to GitHub's [support matrix](https://docs.github.com/en/copilot/reference/custom-instructions-support), Copilot Chat in Visual Studio Code, Visual Studio, JetBrains IDEs, and Xcode reads both kinds of file, and Copilot Chat on GitHub.com and in Eclipse reads only the repository-wide file. In Visual Studio Code, whether an attached file is enough depends on the kind of session: the [custom instructions reference](https://code.visualstudio.com/docs/agents/reference/custom-instructions-reference) says that `applyTo` targets the files the agent works with, and that in a local session a matching file in the context attaches the instructions when the setting `chat.includeApplyingInstructions` is on.
+- **Your editor shows no references.** Use what it offers instead. Copilot CLI lists the instruction files it found with `/instructions`. Visual Studio Code has __Show Agent Debug Logs__ in the menu of the Chat view, where the discovery events say whether a file was loaded, skipped, or rejected. The logs are a preview and stay empty unless the experimental logging setting was on before you sent the request: `chat.agentHost.agentDebugLog.enabled` for an agent host session, and `github.copilot.chat.agentDebugLog.fileLogging.enabled` for a local session (see [the chat debug view](https://code.visualstudio.com/docs/agents/agent-troubleshooting/chat-debug-view)).
+
+### Part 3: Did Copilot follow the rules?
+
+A loaded file is context for the model, and context is no guarantee. Only the output shows whether a rule was followed, and only for this one answer.
+
+8. Go back to the answer to the first request and read the proposed test against the four rules:
+
+| Rule in the file | What to look for in the proposed test | Followed |
 | --- | --- | --- |
-| The test in `tests/catalog.test.ts` | | |
-| The question about `server/catalog.ts` | | |
+| Use `node:test` and `node:assert/strict` | It uses the `test` and `assert` that the file already imports and adds no other library | |
+| One behavior per test, named as a sentence | One `test(...)` call whose name reads as a sentence about the behavior | |
+| Compare product ids | The assertion compares ids, such as `everyday-bottle`, and not names or whole product objects | |
+| Never edit a file in `exercises/` | The answer proposes no change in `exercises/` | |
 
-According to GitHub's [support matrix](https://docs.github.com/en/copilot/reference/custom-instructions-support) of November 29, 2026, Copilot Chat in Visual Studio Code, Visual Studio, JetBrains IDEs, and Xcode reads both kinds of file, so the expectation is both files for the first request and only the working agreement for the second. Copilot Chat on GitHub.com and in Eclipse reads only the repository-wide file. This is an expectation from the documentation, not an observation. If your editor shows no list of references, use what it offers instead. Copilot CLI lists the instruction files it found with `/instructions`. Visual Studio Code has __Show Agent Debug Logs__ in the menu of the Chat view, where discovery events show what happened to each file; the logs are a preview and stay empty unless the setting `chat.agentHost.agentDebugLog.enabled` was on before you sent the request (see [the chat debug view](https://code.visualstudio.com/docs/agents/agent-troubleshooting/chat-debug-view)).
-
-6. Read the test Copilot proposed against the four rules. Does it use `node:test`? Is it one behavior with a sentence as its name? Does it compare ids? Did the answer leave `exercises/` alone? Note which rules it followed. A rule it ignored is a finding about instructions, which GitHub describes as guidance that Copilot may not follow the same way every time, and not a defect in your setup.
+Two limits apply to what you can conclude. The existing tests in the file already follow the first three rules, and the request asks for their style, so an answer that complies does not prove that the instruction file was the cause. And a rule that the answer ignored is a finding about instructions, which GitHub describes as guidance that Copilot may not follow the same way every time, and not a defect in your setup. A rule that has to hold needs something that fails when it is broken, such as a test.
 
 ### Cleaning up
 
-7. Remove the practice files and the branch:
+9. Remove the practice files and the branch:
 
 ```sh
 git restore .
@@ -130,7 +173,7 @@ git branch -D practice/ch07-instructions
 
 The file is practice material. Leave your fork's `main` without it: the guides of Chapters 11 and 14 add instruction files of their own.
 
-**Expected result:** an instruction file whose patterns you have checked, a pattern you have seen fail, and, with Copilot, a note of where your editor shows what it loaded and which rules one answer followed. This is not proof that Copilot follows the rules. **Return to the book:** continue with *Working through explain, refactor, test, and document*.
+**Expected result:** an answer to each of the three questions as far as you went: an instruction file whose patterns you have checked, a pattern you have seen fail, and, with Copilot, a note of which instruction files your editor loaded for two requests and which rules one answer followed. This is not proof that Copilot follows the rules. **Return to the book:** continue with *Working through explain, refactor, test, and document*.
 
 ## Taking one function through explain, refactor, test, and document
 
