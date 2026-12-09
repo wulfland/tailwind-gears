@@ -1,6 +1,6 @@
 # Team profile: what to settle before agents add volume
 
-A worksheet from the Chapter 6 companion guide for the section *Designing teams around the review constraint*. It places a team in one of the seven profiles of DORA's 2025 report and names the first thing to settle before coding agents add volume to its work.
+A worksheet from the Chapter 6 companion guide for the section *Designing teams around the review constraint*. It helps a team choose the closest of the seven profiles of DORA's 2025 report and names the first thing to settle before coding agents add volume to its work.
 
 The profile names are DORA's, and the descriptions summarize DORA's in this guide's words; read the originals in the [2025 DORA report](https://dora.dev/research/2025/dora-report/), in the chapter on software delivery performance. DORA states that the names and descriptions are an interpretation of its data, and that a team may see the performance levels of a cluster without feeling that the description fits. The questions, the last column of the table, and the example are the chapter's reading, not DORA's. The example team is constructed.
 

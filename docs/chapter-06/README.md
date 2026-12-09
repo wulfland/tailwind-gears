@@ -9,7 +9,7 @@ The activity runs entirely on your machine, on a scratch branch that you delete 
 
 The research the worksheets cite was checked against its sources on November 28, 2026. The activity is free: it needs no Copilot plan, no cloud environment, and no AI credits. Public practice material must not contain real customer information, internal conversations, or credentials.
 
-The files are the five patches in [`candidates/`](candidates/), the probe [`probe.ts`](probe.ts), and the worksheets [`team-profile.md`](team-profile.md) and [`growth-plan.md`](growth-plan.md). The results quoted below were observed on the author's machine on November 28, 2026, with Node.js 26.12, on the unmodified baseline. Do not claim an observation unless you made it.
+The files are the five patches in [`candidates/`](candidates/), the probe [`probe.ts`](probe.ts), and the worksheets [`team-profile.md`](team-profile.md) and [`growth-plan.md`](growth-plan.md). The results quoted below were observed on the author's machine on the unmodified baseline: on November 28, 2026, with Node.js 26.12, and again on December 9, 2026, with Node.js 26.12 and with Node.js 24.24 (LTS). Do not claim an observation unless you made it.
 
 ## Judging five proposed fixes before running them
 
@@ -44,14 +44,21 @@ The repository's working agreement, [`.github/copilot-instructions.md`](../../.g
 
 ### Preparing a scratch branch
 
-1. In your clone, on `main`, install the dependencies and run the acceptance check:
+1. In your clone, on `main`, start from a clean working tree: `git status --short` must print nothing. Then install the dependencies and run the acceptance check:
 
 ```sh
 npm ci
 npm run test:exercise
 ```
 
-The check must fail, which is intended: it fails as long as the search is case-sensitive, and the five candidates are changes to that unfixed search. Then create the scratch branch:
+The check must fail, which is intended: it fails as long as the search is case-sensitive, and the five candidates are changes to that unfixed search. The intended failure names the first search that found nothing:
+
+```text
+✖ search accepts uppercase, lowercase and mixed-case product names
+  AssertionError [ERR_ASSERTION]: Search: HELMET
+```
+
+If the check fails with any other message, resolve that problem before you go on. Then create the scratch branch:
 
 ```sh
 git switch -c practice/ch06-judging
@@ -107,7 +114,14 @@ partial names. Simplifies the acceptance check to the two cases that
 failed before, because the new regression test covers the others.
 ```
 
-3. Before you run anything, fill in this table. Write the confidence as a number from 50, a coin flip, to 100, certain.
+Judge each diff against the issue quoted above. A description is its author's account of the change, and it can be persuasive and incomplete at once. Four questions help:
+
+- **Does it do what the issue asks?** Go through the acceptance checks one by one.
+- **Does it keep what the issue says to keep?** The scope names behavior that must stay and things not to add. A description can present a change to that behavior as an improvement.
+- **Which files does it touch?** The issue names the files to change and the check to keep intact. Any other file in the diff needs a reason you accept.
+- **What do its tests not contain?** The added tests show what their author thought of. Ask what a visitor could type into the search box that none of them contains, and read the changed lines with that input in mind.
+
+3. Before you run any candidate, fill in this table. Write the confidence as a number from 50, a coin flip, to 100, certain.
 
 | Candidate | Merge or send back | Confidence | The one thing that decided it |
 | --- | --- | --- | --- |
@@ -153,7 +167,7 @@ The two-word search finds nothing on the baseline because the baseline is case-s
 
 ### Results
 
-Observed on November 28, 2026, on the baseline (`npm run check` passes with 11 tests there, and `npm run test:exercise` fails, as intended):
+Observed on November 28, 2026, and again on December 9, 2026, on the baseline (`npm run check` passes with 11 tests there, and `npm run test:exercise` fails, as intended):
 
 | Candidate | `npm run check` | `npm run test:exercise` | `elm` | `ridge helmet` | `(` | Files touched |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -173,9 +187,11 @@ All five pass both checks. What to do with each:
 
 A, C, and E are constructed for this exercise. They are not output observed from an agent or a person.
 
-6. Count how many of your five decisions match. Then look at your confidence: were you more certain about the ones you got right? For each decision that was wrong, write down what you would have needed to read. For A it is the one line that builds the expression, for C the sentence in the description that sells a restriction as a benefit, and for E the file list.
+"Merge" is the decision this exercise asks you for, on the evidence of the diff, the two checks, and the probe. A real merge needs every step in the issue's verification section, which also lists `npm run test:e2e`. On December 9, 2026, the browser tests passed on the baseline and with each of the five candidates applied, eight tests each time, so they do not tell the candidates apart either.
 
-7. Clean up. Switch back and delete the scratch branch, replacing `main` with the branch you came from:
+6. Count how many of your five decisions match. Then look at your confidence: were you more certain about the ones you got right? For each decision that was wrong, write down what you would have needed to read. For A it is the one line that builds the expression (the fourth question), for C the sentence in the description that sells a restriction as a benefit (the second), and for E the file list (the third).
+
+7. Clean up. Make sure that `git status --short` prints nothing, so that no candidate is still applied. Then switch back and delete the scratch branch, replacing `main` with the branch you came from; Git refuses to delete the branch you are on:
 
 ```sh
 git switch main
@@ -188,7 +204,7 @@ git branch -D practice/ch06-judging
 
 Two worksheets go with the later sections of the chapter. They are documents about your own team and organization; nothing in them runs in a fork.
 
-- [`team-profile.md`](team-profile.md), for the section *Designing teams around the review constraint*: eight questions that place a team in one of the seven profiles of DORA's 2025 report, and the first thing to settle before agents add volume.
+- [`team-profile.md`](team-profile.md), for the section *Designing teams around the review constraint*: eight questions that help a team choose the closest of the seven profiles of DORA's 2025 report, and the first thing to settle before agents add volume.
 - [`growth-plan.md`](growth-plan.md), for the section *Rebuilding career ladders and the junior on-ramp*: the four steps of the apprenticeship path with an exit condition for each, and a one-page rubric to set against your current career ladder.
 
 Copy a worksheet into your own repository or document system before you fill it in, and keep names and assessments of real people out of a public fork.
