@@ -1,0 +1,2 @@
+2026-12-15T17:43:29.069Z  RELEASE   candidate A (docs/chapter-06/candidates/a.patch)
+2026-12-15T17:44:29.224Z  ROLLBACK  candidate A (docs/chapter-06/candidates/a.patch)
