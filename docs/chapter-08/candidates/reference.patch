@@ -1,0 +1,79 @@
+diff --git a/server/app.ts b/server/app.ts
+index fc8df67..feddf6e 100644
+--- a/server/app.ts
++++ b/server/app.ts
+@@ -7,14 +7,17 @@ export function createApp() {
+   app.disable('x-powered-by')
+   app.get('/api/health', (_request, response) => response.json({ status: 'ok' }))
+   app.get('/api/products', (request, response) => {
+-    const { q = '', sort = 'featured', inStock = 'false' } = request.query
++    const { q = '', sort = 'featured', inStock = 'false', maxPriceCents } = request.query
+     if (typeof q !== 'string' || q.length > 120 || typeof sort !== 'string' ||
+       !['featured', 'name', 'price-asc', 'price-desc'].includes(sort) ||
+-      !['true', 'false'].includes(inStock as string)) {
++      !['true', 'false'].includes(inStock as string) ||
++      (maxPriceCents !== undefined && (typeof maxPriceCents !== 'string' ||
++        !/^\d{1,7}$/.test(maxPriceCents) || Number(maxPriceCents) > 1_000_000))) {
+       response.status(400).json({ error: 'Invalid catalog query.' })
+       return
+     }
+-    const result = listProducts(q, sort as SortOrder, inStock === 'true')
++    const ceiling = maxPriceCents === undefined ? undefined : Number(maxPriceCents)
++    const result = listProducts(q, sort as SortOrder, inStock === 'true', ceiling)
+     response.json({ products: result, total: result.length })
+   })
+   app.get('/api/products/:id', (request, response) => {
+diff --git a/server/catalog.ts b/server/catalog.ts
+index 405e3ab..b43eeba 100644
+--- a/server/catalog.ts
++++ b/server/catalog.ts
+@@ -11,10 +11,11 @@ export const products: Product[] = [
+   { id: 'trail-bottle', name: 'Trail Bottle', category: 'Accessories', priceCents: 2800, color: 'Moss green', inStock: true, image: '/products/trail-bottle.png', description: 'A larger everyday bottle for longer routes, with a grippy body and a removable cap.', specs: ['750 ml capacity', 'Pull-top cap', 'BPA-free body'] },
+ ]
+ 
+-export function listProducts(query = '', sort: SortOrder = 'featured', inStock = false): Product[] {
++export function listProducts(query = '', sort: SortOrder = 'featured', inStock = false, maxPriceCents?: number): Product[] {
+   const term = query.trim()
+   const result = products.filter(product =>
+-    product.name.includes(term) && (!inStock || product.inStock),
++    product.name.includes(term) && (!inStock || product.inStock) &&
++    (maxPriceCents === undefined || product.priceCents <= maxPriceCents),
+   )
+   if (sort === 'price-asc') result.sort((left, right) => left.priceCents - right.priceCents)
+   if (sort === 'price-desc') result.sort((left, right) => right.priceCents - left.priceCents)
+diff --git a/tests/api.test.ts b/tests/api.test.ts
+index 52c17a4..f42fc1e 100644
+--- a/tests/api.test.ts
++++ b/tests/api.test.ts
+@@ -34,4 +34,13 @@ test('details and missing resources have correct HTTP status', async () => {
+   assert.equal((await response.json()).name, 'Ridge Helmet')
+   assert.equal((await fetch(`${baseUrl}/api/products/missing`)).status, 404)
+   assert.equal((await fetch(`${baseUrl}/api/missing`)).status, 404)
+-})
+\ No newline at end of file
++})
++
++test('maxPriceCents filters the catalog and rejects invalid values', async () => {
++  const body = await (await fetch(`${baseUrl}/api/products?maxPriceCents=2500`)).json()
++  assert.equal(body.total, 1)
++  assert.equal(body.products[0].id, 'everyday-bottle')
++  for (const value of ['25.00', '-5', '']) {
++    assert.equal((await fetch(`${baseUrl}/api/products?maxPriceCents=${value}`)).status, 400)
++  }
++})
+diff --git a/tests/catalog.test.ts b/tests/catalog.test.ts
+index ff0427f..34aeffc 100644
+--- a/tests/catalog.test.ts
++++ b/tests/catalog.test.ts
+@@ -31,4 +31,9 @@ test('product identifiers and asset paths are unique', () => {
+   assert.equal(new Set(products.map(product => product.id)).size, products.length)
+   assert.equal(new Set(products.map(product => product.image)).size, products.length)
+   assert.ok(products.every(product => Number.isInteger(product.priceCents) && product.priceCents > 0))
+-})
+\ No newline at end of file
++})
++
++test('a price ceiling keeps products at or below it', () => {
++  assert.deepEqual(listProducts('', 'price-asc', false, 3900).map(product => product.id), ['everyday-bottle', 'trail-bottle', 'beam-light'])
++  assert.deepEqual(listProducts('', 'featured', false, 0), [])
++})

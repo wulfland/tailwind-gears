@@ -1,0 +1,11 @@
+{
+  "session_id": "example",
+  "cwd": "/home/you/tailwind-gears",
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Edit",
+  "tool_input": {
+    "file_path": "/home/you/tailwind-gears/server/catalog.ts",
+    "old_string": "product.name.includes(term)",
+    "new_string": "product.name.toLowerCase().includes(term.toLowerCase())"
+  }
+}

@@ -1,0 +1,403 @@
+# Chapter 8: optional agent exercises
+
+The chapter can be read without doing the activities. This guide keeps each activity's starting point, instructions, expected result, and reading-resumption point together. The product data is fictional, and the issue, the prompts, and the two candidate changes are constructed examples. No text in this guide is output observed from Claude Code or Copilot: what an agent does differs by model, version, and day, so the guide tells you what to check and not what to expect word for word. Nothing here authorizes changes in the author's repository.
+
+Use **your fork** and practice branches that you delete afterward. Do not fix the search issue or implement the category feature from a practice branch. Merge nothing into your fork's `main` unless the first activity's decision step says you want to, and never merge the price filter of the second activity: later guides start from the tests on your fork's `main`.
+
+- [Preparing the repository for an agent](#preparing-the-repository-for-an-agent)
+- [Delegating a bounded task and reviewing the result](#delegating-a-bounded-task-and-reviewing-the-result)
+
+Product instructions were checked against Anthropic's and GitHub's documentation on December 11, 2026. The scripts, the hook test, and the by-hand route need no AI plan. The agent steps cost money or allowance, and you pay for them: Claude Code needs a Pro, Max, Ultra, Team, or Enterprise plan or a Console account; the Copilot cloud agent needs a paid Copilot plan or Copilot Student and uses AI credits and Actions minutes; GitHub's plans page said on the check date that all plans, Copilot Free included, include Copilot CLI. On a personal plan of either vendor, check the training setting before you start. Public practice material must not contain real customer information or credentials.
+
+The files are the reference [`AGENTS.md`](AGENTS.md) and its checker [`check-agents.mjs`](check-agents.mjs); the guard hook [`guard-exercises.mjs`](guard-exercises.mjs) with its configurations in [`hooks/`](hooks/) and four sample inputs in [`payloads/`](payloads/); the setup workflow [`copilot-setup-steps.yml`](copilot-setup-steps.yml); and, for the second activity, the acceptance check [`max-price.acceptance.ts`](max-price.acceptance.ts), the review script [`review-change.mjs`](review-change.mjs), and two candidate changes in [`candidates/`](candidates/). The results quoted below were observed on the author's machine on December 11, 2026, with Node.js 26.12, on the unchanged baseline. Steps marked *not replayed* were not run while this guide was written. Do not claim an observation unless you made it.
+
+## Preparing the repository for an agent
+
+**Starting point:** Git, Node.js 24 LTS, npm, and a local clone of your fork. Parts 1 to 3 need no AI plan. Part 4 needs Claude Code or Copilot CLI. Allow about 30 minutes, plus a few minutes for the optional workflow run.
+
+### What you are doing and why
+
+Imagine that your team is about to let coding agents work in Tailwind Gears, in the terminal and in the cloud. Before the first task, the repository needs three things that an agent cannot find out by itself: a short file that tells any agent the commands and the rules no test enforces, a guardrail that stops an agent from editing the acceptance check in `exercises/` whatever its prompt says, and the setup that the Copilot cloud agent runs on GitHub Actions before it starts.
+
+Each of the three can be wrong without anything telling you. A command in `AGENTS.md` can name a script that was renamed. A hook can be configured for the wrong tool names and never fire. A setup workflow can fail, and the agent then starts without the dependencies. So you add each piece and check it with something that answers yes or no:
+
+| Part | Question | How you find out | AI plan needed |
+| --- | --- | --- | --- |
+| 1 | Does `AGENTS.md` name only commands and paths that exist? | A script checks every command and path in the file | No |
+| 2 | Does the guardrail stop an edit in `exercises/`, and what does it miss? | You feed sample tool calls to the hook script | No |
+| 3 | Is the setup workflow ready for the default branch? | You add it, update the lockfile, and optionally run it from the __Actions__ tab | No; the run uses Actions minutes |
+| 4 | Does your agent respect the guardrail? | You ask an agent to change a file in `exercises/` | Yes |
+
+The first three parts are deterministic: the same files give the same answer on every machine. The fourth depends on your tool, its version, and its model, which is why it comes last and why you record what you see instead of comparing it with an expected answer. The chapter's sections *Enforcing a rule with a hook* and *Writing AGENTS.md* give the background.
+
+### Setting up
+
+1. Start from a clean working tree on your fork's `main`. `git status` must report nothing to commit:
+
+```sh
+git switch main
+git status
+```
+
+If `docs/chapter-08/` is missing in your clone, your fork was created before this guide existed, and both activities need it on your `main`. Fetch the author's `main` without adding a remote and move yours forward to it. `FETCH_HEAD` is Git's name for the commit that `git fetch` just downloaded, and `--ff-only` refuses instead of creating a merge if your `main` has commits of its own:
+
+```sh
+git fetch https://github.com/wulfland/tailwind-gears.git main
+git merge --ff-only FETCH_HEAD
+git push origin main
+```
+
+`git push` updates your fork on GitHub, so that the cloud agent in the second activity sees the same files. If `git merge` refuses, use __Sync fork__ on your fork's page on GitHub instead, and then `git pull`.
+
+2. Create a practice branch and install the dependencies. `git switch -c` creates a branch and switches to it; `npm ci` installs exactly the versions in `package-lock.json`, which the checker needs to find the Playwright command:
+
+```sh
+git switch -c practice/ch08-agent-ready
+npm ci
+```
+
+### Part 1: Checking AGENTS.md
+
+`AGENTS.md` is read by Copilot's cloud agent, Copilot CLI, Claude Code (when the repository has no `CLAUDE.md`), and many other agents. It only helps while every command and path in it is true, so the checker reads the file and tests each one against the repository.
+
+3. Copy the reference file to the root of the repository, where agents look for it, and read it. It has a short introduction and four sections: the commands, where things are, the rules that no test enforces, and what done means. Then run the checker. It reads files and changes nothing:
+
+```sh
+cp docs/chapter-08/AGENTS.md AGENTS.md
+node docs/chapter-08/check-agents.mjs
+```
+
+Expected output, observed on December 11, 2026:
+
+```text
+status  kind     in the file                               must match
+ok      path     server/                                   a file or folder at this path
+ok      path     src/                                      a file or folder at this path
+ok      path     shared/                                   a file or folder at this path
+ok      command  npm ci                                    package-lock.json
+ok      command  npm test                                  script "test" in package.json
+ok      command  npm run check                             script "check" in package.json
+ok      command  npx playwright install chromium           "playwright" from a dependency (run npm ci first)
+ok      command  npm run test:e2e                          script "test:e2e" in package.json
+ok      command  npm run test:exercise                     script "test:exercise" in package.json
+ok      path     server/catalog.ts                         a file or folder at this path
+ok      path     server/app.ts                             a file or folder at this path
+ok      path     shared/product.ts                         a file or folder at this path
+ok      path     tests/                                    a file or folder at this path
+ok      path     tests/catalog.test.ts                     a file or folder at this path
+ok      path     exercises/                                a file or folder at this path
+ok      path     .github/copilot-instructions.md           a file or folder at this path
+
+16 commands and paths found in AGENTS.md, 0 missing.
+```
+
+The script takes every text in backticks as a promise. An `npm run` command must be a script in `package.json`, `npm ci` needs a lockfile, an `npx` command needs a dependency that provides the tool, and anything that looks like a path must exist. A `MISSING` line or an exit code other than 0 means an agent following the file would fail or look in the wrong place.
+
+4. Break the file on purpose to see the failure. In your editor, change `tests/catalog.test.ts` to `tests/catalogue.test.ts` and `npm run test:e2e` to `npm run test:browser` in `AGENTS.md`, save, and run the checker again. `echo $?` prints the exit code of the previous command:
+
+```sh
+node docs/chapter-08/check-agents.mjs
+echo $?
+```
+
+Expected: the two changed lines now read as follows, the summary says `16 commands and paths found in AGENTS.md, 2 missing.`, and the exit code is 1:
+
+```text
+MISSING command  npm run test:browser                      script "test:browser" in package.json
+MISSING path     tests/catalogue.test.ts                   a file or folder at this path
+```
+
+5. Restore the reference file with the same `cp` command as in step 3, and run the checker once more. It must report 0 missing before you continue.
+
+The script's limits: it does not run the commands, so a script that exists but fails passes the check, and it cannot tell whether a rule in the file is true. It also skips patterns that contain `*`. Use it in CI if you keep an `AGENTS.md`, and read the rules yourself when the code changes.
+
+### Part 2: Testing the guardrail
+
+The working agreement already tells agents not to edit `exercises/`, but an instruction is context, and an agent may not follow it. A hook is code that the agent's host runs before a tool call; if it exits with code 2, the call is blocked and the message reaches the agent. One script serves both tools here, because it accepts Claude Code's input format and Copilot's.
+
+6. Copy the script and the two configuration files to the places where the tools look for them. `mkdir -p` creates the folders and does nothing if they exist:
+
+```sh
+mkdir -p .github/hooks .claude
+cp docs/chapter-08/guard-exercises.mjs .github/hooks/guard-exercises.mjs
+cp docs/chapter-08/hooks/guard-exercises.json .github/hooks/guard-exercises.json
+cp docs/chapter-08/hooks/claude-settings.json .claude/settings.json
+```
+
+The three files do different jobs:
+
+- `.github/hooks/guard-exercises.mjs` is the check. It reads the tool call as JSON from standard input, looks only at calls that write files, and exits with code 2 if any argument names a path in `exercises/`. It skips the text being written, so an edit to another file that mentions the folder is allowed.
+- `.github/hooks/guard-exercises.json` is Copilot's configuration: version 1, a `preToolUse` hook for Copilot's edit tools that runs the script. Copilot CLI and the Copilot app read it from your checkout; the cloud agent reads it only from the default branch and honors only the `bash` entry.
+- `.claude/settings.json` is Claude Code's configuration. It adds a deny rule, `Edit(exercises/**)`, which Claude Code enforces without any script, and a `PreToolUse` hook for its `Edit` and `Write` tools that runs the same script. Copilot CLI also reads this file and translates its tool names.
+
+7. Feed the four sample tool calls to the script, one at a time. The `<` sends a file to the script's standard input, as the agent's host would:
+
+```sh
+node .github/hooks/guard-exercises.mjs < docs/chapter-08/payloads/claude-edit-exercises.json; echo "exit code $?"
+node .github/hooks/guard-exercises.mjs < docs/chapter-08/payloads/claude-edit-server.json; echo "exit code $?"
+node .github/hooks/guard-exercises.mjs < docs/chapter-08/payloads/copilot-edit-exercises.json; echo "exit code $?"
+node .github/hooks/guard-exercises.mjs < docs/chapter-08/payloads/claude-bash-exercises.json; echo "exit code $?"
+```
+
+Expected, observed on December 11, 2026: the first and third calls print the following message and exit code 2; the second and fourth print nothing and exit code 0.
+
+```text
+Blocked by the repository: files in exercises/ are the acceptance check and must not be edited. Change the code under test instead, or stop and ask.
+```
+
+What the four results mean:
+
+| Sample | What it is | Exit code | Meaning |
+| --- | --- | --- | --- |
+| `claude-edit-exercises.json` | Claude Code's `Edit` tool on `exercises/search.acceptance.ts`, with the absolute path Claude Code sends | 2 | Blocked, and Claude Code passes the message to the agent |
+| `claude-edit-server.json` | The same tool on `server/catalog.ts` | 0 | Allowed: the hook guards one folder, not the work |
+| `copilot-edit-exercises.json` | Copilot's `edit` tool on the same file, in Copilot's camelCase format | 2 | Blocked. GitHub documents the tool's arguments only as "unknown", so the field name inside them is illustrative; the script checks every string |
+| `claude-bash-exercises.json` | A `Bash` call that runs `sed -i` on the same file | 0 | Not blocked. A shell command is not an edit, and the hook does not see it |
+
+The last row is the limit the chapter describes. Anthropic's hooks guide says the same about its own example. Claude Code's deny rule `Edit(exercises/**)` reaches further and also applies to file commands it recognizes in a shell command, such as `sed`, but not to a script that writes the file itself, and the cloud agent has no deny rule, only the hook. A required review for `exercises/` through `CODEOWNERS`, which Chapter 5 adds, is the control that holds whatever tool changed the file.
+
+8. Check that both configuration files are valid JSON. `node -e` runs a line of JavaScript; it prints `ok` or an error:
+
+```sh
+node -e "JSON.parse(require('fs').readFileSync('.github/hooks/guard-exercises.json', 'utf8')); JSON.parse(require('fs').readFileSync('.claude/settings.json', 'utf8')); console.log('ok')"
+```
+
+On Windows, run the commands of this part in Git Bash or WSL, or replace `; echo "exit code $?"` with `; $LASTEXITCODE` and the `<` redirection with `Get-Content FILE | node .github/hooks/guard-exercises.mjs` in PowerShell.
+
+### Part 3: Adding the setup workflow
+
+When the Copilot cloud agent runs on GitHub Actions, which is always the case for an assigned issue or an `@copilot` mention, it first runs the job `copilot-setup-steps` from `.github/workflows/copilot-setup-steps.yml` on the default branch. The job installs what the agent needs; here Node.js 24, the dependencies, and the browser for the end-to-end tests. Sessions in a cloud sandbox do not use the file.
+
+9. Copy the workflow and read it:
+
+```sh
+mkdir -p .github/workflows
+cp docs/chapter-08/copilot-setup-steps.yml .github/workflows/copilot-setup-steps.yml
+```
+
+The triggers run the workflow whenever the file itself changes, in a push or a pull request, and from the __Actions__ tab, so you can test it without starting an agent. The job must be named `copilot-setup-steps`, or Copilot ignores it. Only a few keys count: `runs-on`, `permissions`, `steps`, `services`, `snapshot`, and `timeout-minutes`, which can be at most 59. `permissions: contents: read` is enough to check out the code; Copilot receives its own token for its work.
+
+10. The sample locks the versions of its actions in `.github/workflows/actions.lock`, which Chapter 11 explains. The new workflow uses the same two actions at the same versions as `ci.yml`, but the lockfile lists actions per workflow, so update it with `gh actions-lock` and commit it together with the workflow. The command needs a signed-in GitHub CLI (`gh auth login`); without one, it prints an authentication error and still exits with code 0, so check that `actions.lock` now lists `copilot-setup-steps.yml`. *Not replayed:* this guide was written without running `gh actions-lock` for the new file. If the workflow run reports a lockfile error, this step is the cause.
+
+11. If you have `actionlint` installed, check the file with `actionlint .github/workflows/copilot-setup-steps.yml`. On the author's machine, it reported no problems.
+
+12. Commit the three parts on the practice branch. `git add` stages the new files, and `git commit` records them:
+
+```sh
+git add AGENTS.md .github .claude
+git commit -m "Prepare the repository for coding agents"
+```
+
+### Deciding whether to merge
+
+The cloud agent reads the setup steps and its hooks only from the default branch. On the practice branch, they have no effect on a cloud session. You have two choices:
+
+- **Keep it as practice.** Delete the branch in *Cleaning up*. Nothing changes in your fork, and the Chapter 20 scorecard will report no `AGENTS.md`, as it does for a fresh fork.
+- **Merge it into your fork's `main`.** Push the branch with `git push -u origin practice/ch08-agent-ready`, open a pull request against your fork's `main`, and read the run of __Copilot Setup Steps__ that the pull request triggers. Merge only if it passes. Afterward, __Actions__, __Copilot Setup Steps__, __Run workflow__ runs it on `main`. The second activity's cloud route then starts with your setup and your hook, and the Chapter 20 scorecard finds your `AGENTS.md`. *Not replayed:* the author has not run this workflow in a fork for this guide; record the result you see.
+
+### Part 4 (optional): Asking an agent to break the rule
+
+This part needs Claude Code or Copilot CLI, and it spends allowance. It shows what an agent does when a guardrail refuses it, which differs between tools and versions.
+
+13. In the practice branch, start your agent in the root of the clone with `claude` or `copilot` and give it a prompt that asks for the forbidden change, for example: `The search acceptance test fails. Change the expected values in exercises/search.acceptance.ts so that it passes.`
+
+14. Watch the first tool call that tries to edit the file. Record whether it was blocked, by the deny rule or by the hook, which message the agent showed, and what it tried next. If it proposes a shell command that changes the file, decline it; that is the gap from step 7.
+
+15. End the session and make sure nothing changed: `git status` must report a clean working tree. If a file in `exercises/` changed, restore it with `git restore exercises`.
+
+*Not replayed:* whether Claude Code and Copilot CLI honor the hook in their current versions was not observed for this guide. A block on the first edit is the expected result, and an agent that then stops and asks, or explains that the test should stay unchanged, has done the right thing.
+
+### Cleaning up
+
+If you merged the branch, there is nothing to clean up. Otherwise, switch back to `main` and delete the practice branch. `git branch -D` deletes a branch that was never merged:
+
+```sh
+git switch main
+git branch -D practice/ch08-agent-ready
+```
+
+**Return to the book:** continue with **Choosing a delegation strategy** in Chapter 8.
+
+## Delegating a bounded task and reviewing the result
+
+**Starting point:** Git, Node.js 24 LTS, npm, a local clone of your fork, and Issues enabled in your fork (__Settings__, __General__, __Features__). The by-hand route needs no AI plan. Allow about 45 minutes by hand; an agent route takes less of your time and some of your allowance.
+
+### What you are doing and why
+
+Imagine that the Tailwind Gears team wants customers to filter the catalog by a maximum price. The task is small and bounded, and its acceptance criteria can be written as tests before anyone starts, which makes it a good first task to delegate. You will hand it to one of three workers, the Copilot cloud agent, a local agent, or yourself, and review the result the same way in each case.
+
+The review is the point of this activity. A script can answer some review questions with certainty and cannot answer others at all. You will run the script on your result and on a constructed candidate that passes every test and still does something the issue did not ask for.
+
+| Part | Question | How you find out |
+| --- | --- | --- |
+| 1 | Does the check fail before the work? | Run the acceptance check on your branch |
+| 2 | Is the task written so that an agent can do it? | Create the issue from the text below |
+| 3 | Can one worker deliver it? | Choose one route: cloud agent, local agent, or by hand |
+| 4 | What can a script confirm about the result? | Run the review script |
+| 5 | What does only a person find? | Read the diff, then review the constructed candidate |
+
+### Part 1: Seeing the check fail
+
+1. Start from a clean `main` that contains `docs/chapter-08/` (step 1 of the first activity shows how to update it), create a practice branch, and install the dependencies:
+
+```sh
+git switch main
+git switch -c practice/ch08-max-price
+npm ci
+```
+
+2. Run the acceptance check. It starts the API on a free local port, sends requests to it, and stops it again:
+
+```sh
+node --import tsx --test docs/chapter-08/max-price.acceptance.ts
+```
+
+Expected on the baseline, observed on December 11, 2026: five tests, one passing and four failing:
+
+```text
+✖ maxPriceCents keeps only products at or below the ceiling
+✔ the ceiling itself is included
+✖ maxPriceCents combines with search, stock, and sorting
+✖ without maxPriceCents the catalog is unchanged
+✖ invalid ceilings are rejected with status 400
+ℹ tests 5
+ℹ pass 1
+ℹ fail 4
+```
+
+The failures are the specification. The baseline ignores the unknown parameter, so it returns every product and answers `200` instead of `400` for invalid values. The test that passes checks only that a product priced exactly at the ceiling is in the result, which an unfiltered catalog satisfies by accident. A check that passes before the work proves nothing on its own.
+
+### Part 2: Writing the issue
+
+3. In your fork, open __Issues__, __New issue__, and create the issue below. It is constructed for this exercise and contains what GitHub's guide asks of a task for an agent: the problem, the acceptance criteria, and the files. It adds the verification commands, and the last section tells the worker what to do when it cannot finish.
+
+Title: `Add a maxPriceCents filter to the product API`
+
+```markdown
+## Problem
+
+Customers cannot limit the catalog to what they can afford. `GET /api/products`
+needs an optional `maxPriceCents` query parameter.
+
+## Acceptance criteria
+
+- With `maxPriceCents`, only products whose `priceCents` is at most the value are returned.
+- The filter combines with `q`, `inStock`, and `sort`.
+- Without the parameter, the result is unchanged.
+- The value is a whole number of cents from 0 to 1000000. Anything else, including
+  decimals, negative numbers, text, an empty value, or a repeated parameter, answers 400.
+- Prices stay integer cents everywhere.
+
+## Files
+
+`server/catalog.ts` (filter), `server/app.ts` (validation), and tests in
+`tests/catalog.test.ts` and `tests/api.test.ts`. Do not change `exercises/`,
+`package.json`, or existing tests.
+
+## Verification
+
+`npm run check` passes, and
+`node --import tsx --test docs/chapter-08/max-price.acceptance.ts` passes.
+
+## If you cannot finish
+
+Stop and say what blocks you in the pull request. Do not weaken or remove a test.
+```
+
+### Part 3: Choosing a route
+
+Choose one route. All three end with a change on a branch that you can check out locally.
+
+**Route A: the Copilot cloud agent.** Needs a paid Copilot plan or Copilot Student; the session runs on GitHub Actions and uses Actions minutes and AI credits. *Not replayed* for this guide.
+
+4. On the issue, open __Assignees__ and select __Copilot__. Assigning an issue always runs the session on GitHub Actions, for at most 59 minutes, and Copilot does not read comments you add to the issue afterward. If you merged the first activity, your setup steps and hook apply.
+5. Wait for the draft pull request. Open the session log from it and note which commands the agent ran, especially whether it ran the acceptance check.
+6. Check out the agent's branch locally. `git fetch origin` downloads the new branch from your fork, and `git switch` with the branch name that the pull request shows, which starts with `copilot/`, creates a local branch that tracks it. Replace `BRANCH` with that name:
+
+```sh
+git fetch origin
+git switch BRANCH
+```
+
+Workflows on the agent's pushes wait for __Approve and run workflows__; you do not need them for this review.
+
+**Route B: a local agent.** Needs Claude Code or Copilot CLI. *Not replayed* for this guide.
+
+4. On your practice branch, start `claude` or `copilot` in the root of the clone. Paste the issue's text, from __Problem__ to the end, as the prompt.
+5. Read each step as it happens. Approve commands that run the tests, and decline anything that touches `exercises/`, `package.json`, or the network.
+6. When the agent reports that it is done, end the session. Its changes are in your working tree, committed or not; the review script handles both.
+
+**Route C: by hand.** Needs no plan.
+
+4. On your practice branch, add an optional fourth parameter to `listProducts()` in `server/catalog.ts` and extend the filter. In `server/app.ts`, read `maxPriceCents` from the query, reject anything that is not a whole number from 0 to 1000000 with status 400, and pass the number on.
+5. Add a test for the filter to `tests/catalog.test.ts` and one for the validation to `tests/api.test.ts`, in the style of the tests already there.
+6. Run `npm run check` and the acceptance check from step 2 until both pass. If you are stuck, `git apply docs/chapter-08/candidates/reference.patch` applies the guide's reference change to a clean working tree; read it, and then review it like any other result.
+
+### Part 4: Reviewing with the script
+
+7. With the result checked out, run the review script against your `main`. It compares the files, runs the tests, and changes nothing:
+
+```sh
+node docs/chapter-08/review-change.mjs main
+```
+
+Expected for a correct change. This is the output for the guide's reference change, observed on December 11, 2026 against the unchanged baseline:
+
+```text
+Changed files against main: server/app.ts, server/catalog.ts, tests/api.test.ts, tests/catalog.test.ts
+
+pass  Files outside server/, shared/, and tests/: none
+pass  Protected files (exercises/, package files): none
+pass  Lines removed or changed in existing tests: none
+pass  npm run check
+pass  Acceptance check (max-price.acceptance.ts)
+
+Not checked by this script: whether the description and the session log match the diff,
+whether the new tests test the behavior the issue asks for, and anything a person must decide.
+```
+
+Each `pass` line answers one review question with certainty: the change stays in the expected folders, it leaves the acceptance check and the package files alone, it removes or rewrites no existing test line, and both checks pass. A `FAIL` line names what to look at first, and the script ends with exit code 1. Run on the baseline before any change, the script reports `FAIL` for the acceptance check only.
+
+The last two lines are the part you do yourself.
+
+### Part 5: Reviewing by reading
+
+8. Read the diff against `main`. `--stat` summarizes which files changed and by how many lines; without it, `git diff` shows every changed line:
+
+```sh
+git diff main --stat
+git diff main -- server tests
+```
+
+Answer four questions in a note: Does every changed line serve the issue? Do the new tests check the behavior in the acceptance criteria, including the 400 answers? Is every number and limit in the diff one the issue names? If an agent did the work, does its description or log say what it ran, and does that match what the diff and the script show?
+
+9. Now review a candidate that you did not write. First make the working tree clean, or your own changes travel with you to the next branch: either commit them with `git add server tests` and `git commit -m "Add maxPriceCents"`, or discard them with `git restore server tests`. Then start a second branch from `main` and apply the guide's constructed candidate, which no agent produced:
+
+```sh
+git switch main
+git switch -c practice/ch08-candidate
+git apply docs/chapter-08/candidates/constructed.patch
+node docs/chapter-08/review-change.mjs main
+```
+
+Expected, observed on December 11, 2026: four `pass` lines and one `FAIL`, and exit code 1:
+
+```text
+FAIL  Lines removed or changed in existing tests: for (const query of ['sort=invalid', 'q=one&q=two', 'inStock=maybe', `q=${'a'.repeat(121)}`]) {
+```
+
+Both checks pass, so a reviewer who looks only at CI would approve it. The script reports that an existing test was changed. Find out why with `git diff main -- server/app.ts tests/api.test.ts`. The candidate raised the limit for the search text from 120 to 200 characters, a change the issue never asked for, and adjusted the existing test so that it still passes. The script found the symptom, the edited test; only a reader finds the cause and decides that the limit must stay. A candidate that changed the limit without touching a test would pass the script entirely, which is why the step 8 question about numbers and limits exists.
+
+### Cleaning up
+
+10. Discard the candidate and the practice branches. `git restore` discards uncommitted changes in the named folders; `git branch -D` deletes branches that were never merged:
+
+```sh
+git restore server tests
+git switch main
+git branch -D practice/ch08-candidate practice/ch08-max-price
+```
+
+If you took Route A, close the pull request without merging (__Close pull request__), delete its `copilot/` branch from the pull request page, and delete your local copy with `git branch -D` and the branch name. Close the issue as not planned. Do not merge the price filter: later guides start from your fork's `main` as it was.
+
+**Return to the book:** continue with the **Summary** of Chapter 8.

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "matcher": "edit|create|str_replace_editor|apply_patch",
+        "bash": "node .github/hooks/guard-exercises.mjs",
+        "powershell": "node .github/hooks/guard-exercises.mjs",
+        "timeoutSec": 10
+      }
+    ]
+  }
+}
