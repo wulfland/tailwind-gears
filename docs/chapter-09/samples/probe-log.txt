@@ -1,0 +1,51 @@
+2026-12-15T17:43:09.007Z  OK    health 200  Helmet 200 (2)  "(" 200 (0)
+2026-12-15T17:43:11.043Z  OK    health 200  Helmet 200 (2)  "(" 200 (0)
+2026-12-15T17:43:13.045Z  OK    health 200  Helmet 200 (2)  "(" 200 (0)
+2026-12-15T17:43:15.046Z  OK    health 200  Helmet 200 (2)  "(" 200 (0)
+2026-12-15T17:43:17.047Z  OK    health 200  Helmet 200 (2)  "(" 200 (0)
+2026-12-15T17:43:19.048Z  OK    health 200  Helmet 200 (2)  "(" 200 (0)
+2026-12-15T17:43:21.049Z  OK    health 200  Helmet 200 (2)  "(" 200 (0)
+2026-12-15T17:43:23.051Z  OK    health 200  Helmet 200 (2)  "(" 200 (0)
+2026-12-15T17:43:25.051Z  OK    health 200  Helmet 200 (2)  "(" 200 (0)
+2026-12-15T17:43:27.053Z  OK    health 200  Helmet 200 (2)  "(" 200 (0)
+2026-12-15T17:43:29.053Z  OK    health 200  Helmet 200 (2)  "(" 200 (0)
+2026-12-15T17:43:31.054Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:43:33.054Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:43:35.056Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:43:37.056Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:43:39.057Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:43:41.058Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:43:43.058Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:43:45.059Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:43:47.060Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:43:49.061Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:43:51.062Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:43:53.064Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:43:55.065Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:43:57.066Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:43:59.067Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:44:01.068Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:44:03.069Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:44:05.071Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:44:07.071Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:44:09.072Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:44:11.073Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:44:13.075Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:44:15.077Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:44:17.077Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:44:19.078Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:44:21.079Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:44:23.081Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:44:25.081Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:44:27.083Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:44:29.084Z  FAIL  health 200  Helmet 200 (2)  "(" 500
+2026-12-15T17:44:31.084Z  OK    health 200  Helmet 200 (2)  "(" 200 (0)
+2026-12-15T17:44:33.085Z  OK    health 200  Helmet 200 (2)  "(" 200 (0)
+2026-12-15T17:44:35.086Z  OK    health 200  Helmet 200 (2)  "(" 200 (0)
+2026-12-15T17:44:37.087Z  OK    health 200  Helmet 200 (2)  "(" 200 (0)
+2026-12-15T17:44:39.089Z  OK    health 200  Helmet 200 (2)  "(" 200 (0)
+2026-12-15T17:44:41.089Z  OK    health 200  Helmet 200 (2)  "(" 200 (0)
+2026-12-15T17:44:43.090Z  OK    health 200  Helmet 200 (2)  "(" 200 (0)
+2026-12-15T17:44:45.090Z  OK    health 200  Helmet 200 (2)  "(" 200 (0)
+2026-12-15T17:44:47.092Z  OK    health 200  Helmet 200 (2)  "(" 200 (0)
+2026-12-15T17:44:49.092Z  OK    health 200  Helmet 200 (2)  "(" 200 (0)
