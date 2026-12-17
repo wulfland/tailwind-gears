@@ -1,6 +1,6 @@
 # Chapter 9: optional lifecycle exercises
 
-The chapter can be read without doing the activities. This guide keeps each activity's starting point, instructions, expected result, and the point where you return to the book together. The product data is fictional. The draft release notes and the draft incident summary are constructed examples with deliberate mistakes; the list of merged pull requests and the two log files are real records from the author's machine and from this repository. No text in this guide is output observed from Copilot or another assistant: what an assistant writes differs by model, version, and day, so the guide tells you what to check, not what to expect word for word. Nothing here authorizes changes in the author's repository.
+The chapter can be read without doing the activities. This guide keeps each activity's starting point, instructions, expected result, and the point where you return to the book together. The product data is fictional. The draft release notes and the draft incident summary are constructed examples with deliberate mistakes; the list of merged pull requests and the two log files are real records from the author's machine and from this repository. Where the guide reports what an assistant wrote, it names the date, the tool, and the number of runs. What an assistant writes differs by model, version, and day, so the guide tells you what to check, not what to expect word for word. Nothing here authorizes changes in the author's repository.
 
 Use **your fork** and practice branches that you delete afterward. Nothing in this guide creates a release, an issue, or a setting in your GitHub account.
 
@@ -10,7 +10,7 @@ Use **your fork** and practice branches that you delete afterward. Nothing in th
 
 Product details were checked on December 15, 2026. The scripts and the by-hand routes need no AI plan. If you use an assistant for a drafting step, it uses your plan's allowance. Use only the sample data: do not paste logs or customer information from a real system into an assistant your organization has not approved for them.
 
-The files are [`merged-prs.mjs`](merged-prs.mjs) and [`check-notes.mjs`](check-notes.mjs) for the first activity; [`probe.mjs`](probe.mjs), [`deploy.mjs`](deploy.mjs), and [`check-summary.mjs`](check-summary.mjs) for the second; saved inputs in [`samples/`](samples/); and the worksheet [`stage-map.md`](stage-map.md). The results quoted below were observed on the author's machine on December 15, 2026, with Node.js 26.12. Steps marked *not replayed* were not run while this guide was written.
+The files are [`merged-prs.mjs`](merged-prs.mjs) and [`check-notes.mjs`](check-notes.mjs) for the first activity; [`probe.mjs`](probe.mjs), [`deploy.mjs`](deploy.mjs), and [`check-summary.mjs`](check-summary.mjs) for the second; saved inputs in [`samples/`](samples/); and the worksheet [`stage-map.md`](stage-map.md). The results quoted below were observed on the author's machine on December 15, 2026, with Node.js 26.12. The steps with an assistant were run on December 17, 2026, with Claude Code 2.1.332 and Copilot CLI 1.0.129-2, both with the model Claude Sonnet 5.5; another model, version, or day gives other results.
 
 ## Writing release notes that the pull requests can check
 
@@ -75,7 +75,7 @@ node docs/chapter-09/merged-prs.mjs --since 2026-11-01 --until 2026-12-14 --out 
 
 The script sends read-only requests to `https://api.github.com` and writes the list to `merged-prs.json` in the repository's root. Without a token, GitHub allows 60 requests an hour, which is enough for several runs. It prints a summary such as `15 pull requests merged into main` and changes nothing on GitHub.
 
-2. Open `merged-prs.json` and read the titles. Each entry has the number, the title, the author, the merge time, the labels, and the link.
+2. Open `merged-prs.json` and read the titles and descriptions. Each entry has the number, the title, the author, the merge time, the labels, the link, and the description its author wrote. The saved list in `samples/`, which part 1 uses, has no descriptions, because the checker does not need them.
 
 If the script reports a rate limit, wait for the time it names, or set a token with read access in `GITHUB_TOKEN` for the one command. Do not commit the token or the JSON file.
 
@@ -101,7 +101,7 @@ Fix what it reports and run it again until it prints `Every claim cites a merged
 
 3. Read each bullet next to the pull request it cites. Open the pull request on GitHub and correct any bullet that cites the right number and describes it wrongly. This is the check no script does.
 
-*Not replayed:* the author did not run an assistant for step 1 while writing this guide.
+For comparison, Claude Code and Copilot CLI each wrote the notes twice on December 17, 2026, from the list of part 2. No draft invented a pull request or left one out. Three of the four still failed the checker at first, with 16 to 36 problems of one kind: the assistant split a pull request into several bullets and put the number only on the last one, although the prompt asks for it on every bullet. Add the number to each bullet, or tell the assistant what the checker reported. The descriptions matter as much as the prompt. Six earlier drafts from a list that held only titles all passed the checker at once, and they said little more than the titles did.
 
 ### What the result means
 
@@ -123,7 +123,7 @@ Return to the book at **Operating with AI: incident summaries and AI-assisted SR
 
 ## Drafting an incident summary from the record
 
-**Starting point:** a local clone of your fork after `npm ci`, with a clean working tree on `main`, and three terminal windows open in the repository's root. Everything runs on `localhost`. Allow about 30 minutes.
+**Starting point:** Git, Node.js 24 LTS, npm, a local clone of your fork with a clean working tree, and three terminal windows open in the repository's root. Everything runs on `localhost`. Allow about 30 minutes.
 
 ### What you are doing and why
 
@@ -137,7 +137,17 @@ You will cause a small incident on your own machine, watch a probe catch it, tak
 | 2 | When did the failure start and end? | A probe and a release script write two logs | No |
 | 3 | Does your summary match the logs? | You write a summary and check it | Optional |
 
-The checker reads each line of a summary, decides from its words which event the line describes (the release, the first failing probe, the rollback, or the first passing probe after it), and compares the time on the line with that event in the logs. It accepts a difference of 5 seconds when the line gives seconds, and the same minute when it gives only minutes. It also compares any duration with the time from the first failure to the recovery. It cannot tell whether the cause you wrote is right.
+The checker reads each line of a summary, decides from its words which event the line describes (the release, the first failing probe, the rollback, or the first passing probe after it), and compares the time on the line with that event in the logs. It accepts a difference of 5 seconds when the line gives seconds, and the same minute when it gives only minutes. When a line gives several times, such as "from the first failure at 10:12:04 to the recovery at 10:13:04", each time may fit any event the line names. A time copied with its milliseconds from another line of the logs is printed as `in the logs` and is not counted as a problem. It also compares any duration with the time from the first failure to the recovery. It cannot tell whether the cause you wrote is right.
+
+### Setting up the incident
+
+Candidate A is a change to the unfixed search. If you merged the search fix of Chapter 3 into your `main`, the candidate does not apply there, so this activity starts from the author's baseline in every case. `git fetch` downloads it and changes none of your branches; `FETCH_HEAD` is Git's name for the commit it just downloaded:
+
+```sh
+git fetch https://github.com/wulfland/tailwind-gears.git main
+git switch -c practice/ch09-incident FETCH_HEAD
+npm ci
+```
 
 ### Part 1: Checking a constructed summary
 
@@ -222,21 +232,23 @@ Fix what it reports until every line is `ok`, it prints `Every time and the dura
 
 3. Add a short cause and one follow-up action yourself, for example that the search must treat a visitor's text as text and that the test suite needs a search with special characters. The checker ignores these lines.
 
-*Not replayed:* the author did not run an assistant for step 1 while writing this guide.
+For comparison, Claude Code and Copilot CLI each drafted the summary three times on December 17, 2026, from the two saved logs of part 1. In all six, the four event times and the duration were right, and none claimed a cause. One said that 31 probes had failed; the log has 30. The checker does not count probes, so it passed that summary. Read every number the checker does not mention against the logs yourself.
 
 ### What the result means
 
 Your summary's times and duration now match the record, and you have seen how far a summary written from memory drifts in a one-minute incident. The timeline and the impact are the parts an assistant can draft from logs and a script can check. The cause, the lessons, and the follow-up are the parts that need people who know the system.
 
-The limits: the probe asks three questions, so it notices only failures those questions reach. The checker matches times by keywords in each line, so a line that uses unusual words for an event may be reported as unsupported; reword it rather than changing the checker. A real incident has more than four events, and its summary needs more than a timeline.
+The limits: the probe asks three questions, so it notices only failures those questions reach. The checker matches times by keywords in each line, so a line that uses unusual words for an event may be reported as unsupported; reword it rather than changing the checker. On a line with several events it cannot tell which time belongs to which event, so read those lines yourself. A real incident has more than four events, and its summary needs more than a timeline.
 
 ### Cleaning up
 
-Stop the server and the probe if they still run, and delete the files you made:
+Stop the server and the probe if they still run, delete the files you made, and delete the practice branch once `git status` reports a clean working tree:
 
 ```sh
 rm -f summary.md probe.log deploy.log
 git status
+git switch main
+git branch -D practice/ch09-incident
 ```
 
 Return to the book at **Summary**.
