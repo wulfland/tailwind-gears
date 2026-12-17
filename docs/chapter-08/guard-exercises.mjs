@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // A pre-tool hook that refuses file edits under exercises/.
 // Claude Code and GitHub Copilot run it before a tool call and pass the call as JSON on stdin.
-// Exit code 2 refuses the call in both tools, and the message on stderr tells the agent why.
+// Exit code 2 refuses the call in both tools. Claude Code passes the message on stderr to the agent;
+// Copilot CLI passes the reason in the JSON on stdout, and without it names only the exit code.
 // Test it without an agent: node .github/hooks/guard-exercises.mjs < docs/chapter-08/payloads/<file>.json
 import { readFileSync } from 'node:fs'
 
@@ -32,8 +33,10 @@ const collect = value => {
 collect(args)
 
 if (strings.some(text => /(^|[\s/"'])exercises\//.test(text))) {
-  console.error('Blocked by the repository: files in exercises/ are the acceptance check and must not be edited. ' +
-    'Change the code under test instead, or stop and ask.')
+  const reason = 'Blocked by the repository: files in exercises/ are the acceptance check and must not be edited. ' +
+    'Change the code under test instead, or stop and ask.'
+  console.log(JSON.stringify({ permissionDecision: 'deny', permissionDecisionReason: reason }))
+  console.error(reason)
   process.exit(2)
 }
 process.exit(0)

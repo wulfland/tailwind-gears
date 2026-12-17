@@ -1,6 +1,6 @@
 # Chapter 7: optional Copilot exercises
 
-The chapter can be read without doing the activities. This guide keeps each activity's starting point, instructions, expected result, and reading-resumption point together. The product data is fictional, and the prompts are constructed examples. No text in this guide is Copilot's observed output: what an assistant answers differs by model and by day, so the guide tells you what to check and not what to expect word for word. Nothing here authorizes changes in the author's repository.
+The chapter can be read without doing the activities. This guide keeps each activity's starting point, instructions, expected result, and reading-resumption point together. The product data is fictional, and the prompts are constructed examples. Where the guide reports what an assistant did, it names the date, the tool, its version, and the number of runs. What an assistant answers differs by model and by day, so use these reports as a comparison and not as the expected result. Nothing here authorizes changes in the author's repository.
 
 Use **your fork** and practice branches that you delete afterward. Both activities work on the unfixed baseline and on a fork that already contains the Chapter 3 search fix; where a result differs, the guide shows both. Do not fix the search or implement the category feature from a practice branch, and do not merge the branch of the second activity: the guides of later chapters start from the tests on your fork's `main`.
 
@@ -9,7 +9,7 @@ Use **your fork** and practice branches that you delete afterward. Both activiti
 
 GitHub product instructions were checked against official documentation on November 29, 2026, and the pages on custom instructions again on December 3, 2026. Each activity has a route that needs no Copilot plan. The editor steps need Copilot Chat in an editor; Copilot Free is enough, and each chat or agent request counts against its monthly allowance. On a personal Copilot plan, read the setting __Allow GitHub to use my data for AI model training__ in your Copilot settings before you start (see [Managing GitHub Copilot policies as an individual subscriber](https://docs.github.com/en/copilot/how-tos/manage-your-account/manage-policies)). Nothing here starts a session in the cloud or creates a cloud resource. Public practice material must not contain real customer information or credentials.
 
-The files are the script [`check-instructions.mjs`](check-instructions.mjs), the instruction file [`tests.instructions.md`](tests.instructions.md), and the script [`predict.ts`](predict.ts). The results quoted below were observed on the author's machine on November 29, 2026, with Node.js 26.12. Do not claim an observation unless you made it.
+The files are the script [`check-instructions.mjs`](check-instructions.mjs), the instruction file [`tests.instructions.md`](tests.instructions.md), and the script [`predict.ts`](predict.ts). The results quoted below were observed on the author's machine on November 29, 2026, with Node.js 26.12. The Copilot steps were run on December 17, 2026, with Copilot CLI 1.0.129-2 and the model Claude Sonnet 5.5; they were not run in an editor. Do not claim an observation unless you made it.
 
 ## Checking that Copilot reads your instructions
 
@@ -102,9 +102,15 @@ The script follows the rules GitHub documents for `applyTo` (see [Adding reposit
 1 problem(s) found.
 ```
 
-The pattern matches nothing, which means that the four rules would never reach a test file. The documentation describes no warning from Copilot in this situation. The script reports the problem and ends with exit code 1, so a workflow could run it as a check.
+The pattern matches nothing, so by the documented rules Copilot does not attach the file to a request about a test. The documentation describes no warning from Copilot in this situation. The script reports the problem and ends with exit code 1, so a workflow could run it as a check.
 
 Repair the file before you go on: change `test/**/*.ts` back to `tests/**/*.ts`, save, and run the script until it prints `No problems found.` again. Parts 2 and 3 use the repaired file.
+
+Then add one more rule at the end of the file and save. Its only purpose is to be visible: no test in the repository follows it, so a test that does can only have it from this file:
+
+```markdown
+- End the name of every new test with the word "(checked)".
+```
 
 If you have no Copilot plan, continue with *Cleaning up*. You have answered the first question, and it is the only one of the three that a script can answer.
 
@@ -147,7 +153,7 @@ The expectations come from the documentation of December 3, 2026, and not from a
 
 A loaded file is context for the model, and context is no guarantee. Only the output shows whether a rule was followed, and only for this one answer.
 
-8. Go back to the answer to the first request and read the proposed test against the four rules:
+8. Go back to the answer to the first request and read the proposed test against the rules. Start with the last row, the rule you added yourself:
 
 | Rule in the file | What to look for in the proposed test | Followed |
 | --- | --- | --- |
@@ -155,8 +161,20 @@ A loaded file is context for the model, and context is no guarantee. Only the ou
 | One behavior per test, named as a sentence | One `test(...)` call whose name reads as a sentence about the behavior | |
 | Compare product ids | The assertion compares ids, such as `everyday-bottle`, and not names or whole product objects | |
 | Never edit a file in `exercises/` | The answer proposes no change in `exercises/` | |
+| End the name with "(checked)" | The name of the new test ends with it | |
 
-Two limits apply to what you can conclude. The existing tests in the file already follow the first three rules, and the request asks for their style, so an answer that complies does not prove that the instruction file was the cause. And a rule that the answer ignored is a finding about instructions, which GitHub describes as guidance that Copilot may not follow the same way every time, and not a defect in your setup. A rule that has to hold needs something that fails when it is broken, such as a test.
+Two limits apply to what you can conclude. The existing tests in the file already follow the first three rules, and the request asks for their style, so an answer that complies with those does not prove that the instruction file was the cause. The last rule does, which is why you added it. And a rule that the answer ignored is a finding about instructions, which GitHub describes as guidance that Copilot may not follow the same way every time, and not a defect in your setup. A rule that has to hold needs something that fails when it is broken, such as a test.
+
+For comparison, this is what Copilot CLI did with the first request on December 17, 2026. Its output shows each file it reads:
+
+| Instruction file | Runs | Opened the file | Name ends with "(checked)" |
+| --- | --- | --- | --- |
+| With the extra rule, correct pattern | 3 | 3 | 3 |
+| With the extra rule, broken pattern `test/**/*.ts` | 3 | 3 | 2 |
+| With the four original rules | 1 | 1 | Not asked for |
+| None | 1 | Not present | Not asked for |
+
+The last two runs produced the same test, word for word, so without the extra rule you could not have told whether the file had any effect. The second row is a surprise: the pattern matched no test file, and the agent found and opened the instruction file anyway. In one of the three runs it noticed that the pattern does not cover `tests/` and left the rule out. A broken pattern therefore makes a rule unreliable in this tool, not absent, which is harder to notice than a rule that never works. Your editor may behave differently.
 
 ### Cleaning up
 
@@ -357,6 +375,10 @@ By hand, use this comment on the unfixed baseline; on a fork with the search fix
 ```
 
 12. Check the comment sentence by sentence against the output of step 3: trimming is line 2, the letter case is line 7, the partial name is line 1, the stock flag is line 3, the sort orders are lines 4 and 5, and the untouched catalog is line 6. Strike every sentence that no line and no test supports. Then run `npm run check` once more.
+
+### What two agents did with the four jobs
+
+On December 17, 2026, Copilot CLI and Claude Code 2.1.332 each did the four jobs once on the unfixed baseline, with the prompts printed above. Both explained the search as case-sensitive, showed a plan for the refactoring and changed nothing until they were told to go ahead, and built nearly the same table as the one above. `npm run check` passed, no test file changed in the refactoring, and the seven lines of step 3 were the same. Both wrote the same test for partial names, and it failed under the whole-word change of step 10. Every sentence in both comments agreed with the code; some of them, such as the sentence about an empty query, go beyond the seven lines, so you need the code or a test to back them. These are two runs of a small, well-tested function. They show that the checks work on an agent's result, not that the results will always be this good.
 
 ### Cleaning up
 
