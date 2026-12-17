@@ -5,11 +5,11 @@ The chapter can be read without doing the activity. This guide keeps the activit
 - [Grading proposed changes with an eval before you trust them](#grading-proposed-changes-with-an-eval-before-you-trust-them)
 - [Templates: an AI policy and a gate table](#templates-an-ai-policy-and-a-gate-table)
 
-The files are the grading script [`grade.mjs`](grade.mjs), its behavior probe [`behavior.ts`](behavior.ts), and the templates [`ai-policy.md`](ai-policy.md) and [`gate-table.md`](gate-table.md). The script uses the five patches in [`../chapter-06/candidates/`](../chapter-06/candidates/). The results quoted below were observed on the author's machine on December 15, 2026, with Node.js 26.12, on `main` at commit `e883d4c`. Steps marked *not replayed* were not run while this guide was written.
+The files are the grading script [`grade.mjs`](grade.mjs), its behavior probe [`behavior.ts`](behavior.ts), and the templates [`ai-policy.md`](ai-policy.md) and [`gate-table.md`](gate-table.md). The script uses the five patches in [`../chapter-06/candidates/`](../chapter-06/candidates/). The results quoted below were observed on the author's machine on December 15, 2026, with Node.js 26.12, on `main` at commit `e883d4c`. The runs with an agent in part 3 were made on December 17, 2026, with Claude Code 2.1.332 and Copilot CLI 1.0.129-2, both with the model Claude Sonnet 5.5; another model, version, or day gives other results.
 
 ## Grading proposed changes with an eval before you trust them
 
-**Starting point:** Git, Node.js 24 LTS, npm, and a local clone of your fork after `npm ci`, with a clean working tree on `main`. No AI plan is needed. Allow about 30 minutes.
+**Starting point:** Git, Node.js 24 LTS, npm, and a local clone of your fork with a clean working tree. No AI plan is needed. Allow about 30 minutes.
 
 ### What you are doing and why
 
@@ -26,7 +26,7 @@ The script applies each candidate to a temporary worktree, a second checkout of 
 | `partial` | Does a search for part of a name still work? | `elm` finds both helmets, `ridge helmet` finds the Ridge Helmet |
 | `hostile` | Does strange input stay harmless? | `(`, `[`, `*`, `.`, `\`, and `.*` neither throw nor find anything |
 
-The acceptance check and the tests come from the base branch, not from the candidate, so a candidate that weakens them is still graded against the original. A candidate is accepted only if every active grader passes.
+The base is the commit you have checked out, unless you name another with `--base`. The acceptance check and the tests come from the base, not from the candidate, so a candidate that weakens them is still graded against the original. A candidate is accepted only if every active grader passes.
 
 | Part | Question | What you do |
 | --- | --- | --- |
@@ -34,6 +34,16 @@ The acceptance check and the tests come from the base branch, not from the candi
 | 2 | What happens when a grader is missing? | Switch two graders off |
 | 3 | How does a change of your own fare? | Grade a practice branch |
 | 4 | Who decides once the graders pass? | Fill in a row of the gate table |
+
+### Setting up
+
+The five candidates are changes to the unfixed search. If you merged the search fix of Chapter 3 into your `main`, they do not apply there, so this activity starts from the author's baseline in every case. `git fetch` downloads it and changes none of your branches; `FETCH_HEAD` is Git's name for the commit it just downloaded:
+
+```sh
+git fetch https://github.com/wulfland/tailwind-gears.git main
+git switch -c practice/ch10-grading FETCH_HEAD
+npm ci
+```
 
 ### Part 1: Grading the five candidates
 
@@ -87,18 +97,36 @@ git add server tests
 git commit -m "Practice: search fix for grading"
 ```
 
-2. Switch back to `main` and grade the branch:
+2. Switch back to the branch you started from and grade the new one:
 
 ```sh
-git switch main
+git switch practice/ch10-grading
 node docs/chapter-10/grade.mjs --branch practice/ch10-own
 ```
 
-The script compares the branch with `main` and grades the difference. If your practice branch started somewhere else, name that branch with `--base`; otherwise the difference includes unrelated files, and `scope` fails for them. On the author's machine, a branch with candidate B committed was accepted, with exit status 0.
+The script compares the branch with the one you have checked out and grades the difference. If your practice branch started somewhere else, name that branch with `--base`; otherwise the difference includes unrelated files, and `scope` fails for them. On the author's machine, a branch with candidate B committed was accepted, with exit status 0.
 
 3. If a grader fails, read the reason and decide: is the change wrong, or is the grader? A change to another part of the sample fails `scope` by design, because the grader is written for this one issue. Graders belong to tasks, and a new kind of task needs its own.
 
-*Not replayed:* an assistant was not used for step 1 while this guide was written.
+4. Optionally, turn the script into an eval of an agent. This needs Claude Code or Copilot CLI and spends allowance. The task is the search issue of Chapter 2: the entry `search-case` in [`../chapter-02/backlog.json`](../chapter-02/backlog.json) holds its title and text. For each trial, start from the same branch, start the agent in a new session, paste the issue, and commit the result. Repeat with `practice/ch10-trial-2` and `practice/ch10-trial-3`:
+
+```sh
+git switch practice/ch10-grading
+git switch -c practice/ch10-trial-1
+# run the agent here, then:
+git add server tests
+git status --short
+git commit -m "Practice: trial 1"
+```
+
+`git status --short` shows whether the agent changed anything outside `server` and `tests`. If it did, add those files too, because the `scope` and `protected` graders can only judge what you commit. Then grade all trials at once:
+
+```sh
+git switch practice/ch10-grading
+node docs/chapter-10/grade.mjs --branch practice/ch10-trial-1 --branch practice/ch10-trial-2 --branch practice/ch10-trial-3
+```
+
+On December 17, 2026, three trials of Claude Code and three of Copilot CLI were accepted, six of six, and all six made the same two-line fix. Do not read this as a score for either agent. The task is tiny, its issue names the file and the acceptance checks, and a fix for it is public in the sample's history. An eval in which every trial passes tells you that the graders run and that the task is too easy to tell two agents apart. It becomes useful as a regression eval, which you repeat when the model or your instructions change, or with a harder task.
 
 ### Part 4: Deciding who decides
 
@@ -112,15 +140,17 @@ The limits: the graders are written for one issue, the catalog search, and the b
 
 ### Cleaning up
 
-Delete the practice branch:
+Delete the practice branches:
 
 ```sh
-git branch -D practice/ch10-own
+git switch main
+git branch -D practice/ch10-own practice/ch10-grading
+git branch --list 'practice/ch10-trial-*'
 git worktree prune
 git status
 ```
 
-`git worktree prune` removes any record of a temporary worktree left behind if the script was interrupted. `git status` must report a clean working tree on `main`.
+If the third command lists branches from step 4, delete them with `git branch -D` and their names. `git worktree prune` removes any record of a temporary worktree left behind if the script was interrupted. `git status` must report a clean working tree on `main`.
 
 Return to the book at **Designing human-in-the-loop gates that scale**.
 
