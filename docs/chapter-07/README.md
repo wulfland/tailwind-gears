@@ -9,7 +9,7 @@ Use **your fork** and practice branches that you delete afterward. Both activiti
 
 GitHub product instructions were checked against official documentation on November 29, 2026, and the pages on custom instructions again on December 3, 2026. Each activity has a route that needs no Copilot plan. The editor steps need Copilot Chat in an editor; Copilot Free is enough, and each chat or agent request counts against its monthly allowance. On a personal Copilot plan, read the setting __Allow GitHub to use my data for AI model training__ in your Copilot settings before you start (see [Managing GitHub Copilot policies as an individual subscriber](https://docs.github.com/en/copilot/how-tos/manage-your-account/manage-policies)). Nothing here starts a session in the cloud or creates a cloud resource. Public practice material must not contain real customer information or credentials.
 
-The files are the script [`check-instructions.mjs`](check-instructions.mjs), the instruction file [`tests.instructions.md`](tests.instructions.md), and the script [`predict.ts`](predict.ts). The results quoted below were observed on the author's machine on November 29, 2026, with Node.js 26.12. The Copilot steps were run on December 17, 2026, with Copilot CLI 1.0.129-2 and the model Claude Sonnet 5.5; they were not run in an editor. Do not claim an observation unless you made it.
+The files are the script [`check-instructions.mjs`](check-instructions.mjs), the instruction file [`tests.instructions.md`](tests.instructions.md), and the script [`predict.ts`](predict.ts). The results quoted below were observed on the author's machine on November 29, 2026, with Node.js 26.12. The Copilot steps were run on December 17, 2026, with Copilot CLI 1.0.129-2 and the model Claude Sonnet 5.5; they were not run in an editor. The prices that the chapter refers to are in [`plans-and-prices.md`](plans-and-prices.md), as of November 29, 2026. Do not claim an observation unless you made it.
 
 ## Checking that Copilot reads your instructions
 
@@ -293,11 +293,13 @@ Then replace the three `if` lines and the `return result` line at the end of the
 
 ```sh
 npm run check
-git diff --stat tests exercises
+git status --short --untracked-files=all tests exercises
 node --import tsx docs/chapter-07/predict.ts
 ```
 
-`npm run check` must pass with the same number of tests as before, 11 on the unfixed baseline. `git diff --stat` followed by folder names lists the changed files in those folders; here it must print nothing, because a refactoring that needs a changed test has changed the behavior. The third command must print the same seven lines as in step 3.
+`npm run check` must pass with the same number of tests as before, 11 on the unfixed baseline. `git status --short` followed by folder names lists every file in those folders that differs from the last commit: changed, staged, deleted, or new. `--untracked-files=all` names each new file instead of only its folder. Here the command must print nothing, because a refactoring that needs a changed test has changed the behavior. A plain `git diff --stat` is not enough for this check: it is silent about a new file and about a change that an agent has already staged with `git add`. The third command must print the same seven lines as in step 3.
+
+If the second command prints a line, stop before you commit. ` M` or `M ` in front of a name means an existing test was edited, `??` means a new file, and ` D` a deleted one. Open the file with `git diff HEAD -- tests exercises`, find out why the refactoring needed it, and discard the change with `git restore --staged --worktree tests exercises` unless you can explain it. A new file is removed with `git clean -n tests exercises` to preview and `git clean -f tests exercises` to delete.
 
 6. Commit the refactoring on the practice branch, so that the next step can be undone with one command:
 
@@ -379,6 +381,46 @@ By hand, use this comment on the unfixed baseline; on a fork with the search fix
 ### What two agents did with the four jobs
 
 On December 17, 2026, Copilot CLI and Claude Code 2.1.332 each did the four jobs once on the unfixed baseline, with the prompts printed above. Both explained the search as case-sensitive, showed a plan for the refactoring and changed nothing until they were told to go ahead, and built nearly the same table as the one above. `npm run check` passed, no test file changed in the refactoring, and the seven lines of step 3 were the same. Both wrote the same test for partial names, and it failed under the whole-word change of step 10. Every sentence in both comments agreed with the code; some of them, such as the sentence about an empty query, go beyond the seven lines, so you need the code or a test to back them. These are two runs of a small, well-tested function. They show that the checks work on an agent's result, not that the results will always be this good.
+
+### What a vague and a precise prompt produced
+
+The chapter's section *Comparing a vague prompt with a precise one* reports runs of December 17, 2026, with Copilot CLI 1.0.129-2 and the model Claude Sonnet 5.5, each in a fresh clone of this repository at commit `e883d4c`, started as `copilot -p` with the prompt, `--allow-all-tools`, and no person answering. The two prompts are printed in the chapter.
+
+| Clone | Prompt | Runs | Result |
+| --- | --- | --- | --- |
+| Complete | "Fix the search." | 2 | Both read `docs/chapter-02/backlog.json` and the acceptance check, made the two-line fix, and added a test. `npm run check` and `npm run test:exercise` pass. About 233,000 input tokens each |
+| Complete | The precise prompt | 2 | The same fix and two tests each. Both checks pass. About 95,000 input tokens each |
+| Without `docs/`, `exercises/`, `.github/`, and `README.md` | "Fix the search." | 3 | The same fix. Two runs added a test and one did not. All three reported a failing test in `tests/seed.test.ts`, which fails in this clone because the removed files are missing, and none of them found out why |
+
+One of the vague runs used `toLocaleLowerCase('en')` where the others used `toLowerCase()`. The third row is not a clean experiment: `scripts/seed-issues.ts` still contains the title of the search issue, and one run cited it. To repeat a row, clone your fork into a new folder, start from the author's baseline as in the first activity, and compare your diff with `git diff`. Do not merge the result: the search fix belongs to Chapter 3.
+
+### What the debugging prompts produced
+
+The chapter's section *Debugging from evidence* uses candidate A of Chapter 6, a fix that builds a regular expression from the visitor's text. To see the failure yourself, start from the author's baseline on a practice branch and apply the candidate:
+
+```sh
+git switch -c practice/ch07-debugging
+git apply docs/chapter-06/candidates/a.patch
+PORT=5391 npm run dev
+```
+
+In a second terminal, send the two requests. `-o /dev/null -w '%{http_code}\n'` prints only the status code, and `--data-urlencode` encodes the parenthesis:
+
+```sh
+curl -s -o /dev/null -w '%{http_code}\n' 'http://127.0.0.1:5391/api/products?q=helmet'
+curl -s -o /dev/null -w '%{http_code}\n' --get --data-urlencode 'q=(' http://127.0.0.1:5391/api/products
+```
+
+Observed on December 17, 2026: `200` and `500`, and the first terminal shows `SyntaxError: Invalid regular expression: /(/i: Unterminated group` with `listProducts` in `server/catalog.ts` at line 16. Stop the server with Ctrl+C.
+
+On the same day, Copilot CLI 1.0.129-2 with Claude Sonnet 5.5 got the chapter's prompts in copies of that state from which `docs/chapter-06`, `docs/chapter-10`, and `docs/chapter-13` had been removed, because those folders describe the defect.
+
+| Prompts | Runs | Result |
+| --- | --- | --- |
+| The evidence prompt, then the fix prompt in the same session | 2 | Both named the `new RegExp(term, 'i')` line as the cause and changed no file. Both listed inputs that fail without an error, such as `.`, which finds every product. One gave the line number one off and said it was unsure. After the second prompt, both added a test, showed it failing with the message from the log, replaced the regular expression with a comparison in lower case, and passed `npm run check` with 14 tests. Both said that they had not sent the request to a running server |
+| "Searching for ( breaks the catalog. Fix it." | 2 | Both escaped the special characters and kept the regular expression, added a test, and passed `npm run check`. Neither ran its test before the fix |
+
+All four fixes are acceptable. The difference is in what you know afterward: after the first route, you have seen the cause, the other inputs it affects, and a test that fails without the fix. Clean up with `git restore .`, `git switch main`, and `git branch -D practice/ch07-debugging`.
 
 ### Cleaning up
 

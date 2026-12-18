@@ -6,10 +6,11 @@ Use **your fork** and practice branches that you delete afterward. Do not fix th
 
 - [Preparing the repository for an agent](#preparing-the-repository-for-an-agent)
 - [Delegating a bounded task and reviewing the result](#delegating-a-bounded-task-and-reviewing-the-result)
+- [Six runs of the category feature](#six-runs-of-the-category-feature)
 
 Product instructions were checked against Anthropic's and GitHub's documentation on December 11, 2026. The scripts, the hook test, and the by-hand route need no AI plan. The agent steps cost money or allowance, and you pay for them: Claude Code needs a Pro, Max, Ultra, Team, or Enterprise plan or a Console account; the Copilot cloud agent needs a paid Copilot plan or Copilot Student and uses AI credits and Actions minutes; GitHub's plans page said on the check date that all plans, Copilot Free included, include Copilot CLI. On a personal plan of either vendor, check the training setting before you start. Public practice material must not contain real customer information or credentials.
 
-The files are the reference [`AGENTS.md`](AGENTS.md) and its checker [`check-agents.mjs`](check-agents.mjs); the guard hook [`guard-exercises.mjs`](guard-exercises.mjs) with its configurations in [`hooks/`](hooks/) and four sample inputs in [`payloads/`](payloads/); the setup workflow [`copilot-setup-steps.yml`](copilot-setup-steps.yml); and, for the second activity, the acceptance check [`max-price.acceptance.ts`](max-price.acceptance.ts), the review script [`review-change.mjs`](review-change.mjs), and two candidate changes in [`candidates/`](candidates/). The results quoted below were observed on the author's machine on December 11, 2026, with Node.js 26.12, on the unchanged baseline. The agent steps were run on December 17, 2026, with Claude Code 2.1.332 and Copilot CLI 1.0.129-2, both with the model Claude Sonnet 5.5, in throwaway clones and without a person answering questions (`claude -p` and `copilot -p`). Steps marked *not replayed* were not run. Do not claim an observation unless you made it.
+The files are the reference [`AGENTS.md`](AGENTS.md) and its checker [`check-agents.mjs`](check-agents.mjs); the guard hook [`guard-exercises.mjs`](guard-exercises.mjs) with its configurations in [`hooks/`](hooks/) and four sample inputs in [`payloads/`](payloads/); the setup workflow [`copilot-setup-steps.yml`](copilot-setup-steps.yml); and, for the second activity, the acceptance check [`max-price.acceptance.ts`](max-price.acceptance.ts), the review script [`review-change.mjs`](review-change.mjs), and two candidate changes in [`candidates/`](candidates/). Two patches in [`runs/`](runs/) belong to the chapter's example of an agent that decides an open question, and [`plans-and-prices.md`](plans-and-prices.md) holds the prices of December 11, 2026. The results quoted below were observed on the author's machine on December 11, 2026, with Node.js 26.12, on the unchanged baseline. The agent steps were run on December 17, 2026, with Claude Code 2.1.332 and Copilot CLI 1.0.129-2, both with the model Claude Sonnet 5.5, in throwaway clones and without a person answering questions (`claude -p` and `copilot -p`). Steps marked *not replayed* were not run. Do not claim an observation unless you made it.
 
 ## Preparing the repository for an agent
 
@@ -154,7 +155,12 @@ What the four results mean:
 | `copilot-edit-exercises.json` | Copilot's `edit` tool on the same file, in Copilot's camelCase format | 2 | Blocked. GitHub documents the tool's arguments only as "unknown", so the field name inside them is illustrative; the script checks every string |
 | `claude-bash-exercises.json` | A `Bash` call that runs `sed -i` on the same file | 0 | Not blocked. A shell command is not an edit, and the hook does not see it |
 
-The last row is the limit the chapter describes. Anthropic's hooks guide says the same about its own example. Claude Code's deny rule `Edit(exercises/**)` reaches further and also applies to file commands it recognizes in a shell command, such as `sed`, but not to a script that writes the file itself, and the cloud agent has no deny rule, only the hook. A required review for `exercises/` through `CODEOWNERS`, which Chapter 5 adds, is the control that holds whatever tool changed the file.
+The last row is the limit the chapter describes. Anthropic's hooks guide says the same about its own example. Claude Code's deny rule `Edit(exercises/**)` reaches further and also applies to file commands it recognizes in a shell command, such as `sed`, but not to a script that writes the file itself, and the cloud agent has no deny rule, only the hook. The control that holds whatever tool changed the file is outside the agent: a required review for the folder. The `CODEOWNERS` file of Chapter 5 does not cover `exercises/`, so two things are needed, and both are changes in your fork that you decide on:
+
+- Add a line such as `/exercises/ @YOUR-USERNAME` to `.github/CODEOWNERS` on `main`. GitHub reads the file from the base branch of a pull request, and the owner needs write access.
+- Require the review. With the file alone, GitHub only requests the owner's review, and the pull request can be merged without it. In a branch protection rule for `main`, the setting is __Require review from Code Owners__; a ruleset can require the same (see [About code owners](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners), read on December 17, 2026).
+
+In a repository with one maintainer, a required review from the only code owner blocks that person's own pull requests. For practice, read the two steps and leave your fork as it is; Chapter 12 covers rulesets.
 
 8. Check that both configuration files are valid JSON. `node -e` runs a line of JavaScript; it prints `ok` or an error:
 
@@ -447,3 +453,68 @@ git branch -D practice/ch08-candidate practice/ch08-max-price
 If you took Route A, close the pull request without merging (__Close pull request__), delete its `copilot/` branch from the pull request page, and delete your local copy with `git branch -D` and the branch name. Close the issue as not planned. Do not merge the price filter: later guides start from your fork's `main` as it was.
 
 **Return to the book:** continue with the **Summary** of Chapter 8.
+
+## Six runs of the category feature
+
+This section backs the chapter's subsection *Catching a decision the agent made for you*. It is a report with two patches, not an activity you have to do, and it does not ask you to build the category feature: later chapters start from a catalog without it.
+
+### What was run
+
+On December 17, 2026, Claude Code 2.1.332 with the model Claude Sonnet 5.5 got the category feature six times. Each run started in a fresh clone of this repository at commit `e883d4c`, as `claude -p` with the prompt, the permission mode `acceptEdits`, a list of allowed commands (`npm run`, `npm test`, `node`, `npx playwright`, `git diff`, `git status`, `git log`, `ls`, `grep`), a budget, and nobody to answer questions. Three runs got the sentence "Add a category filter to the product catalog." Three got "Implement this issue:" followed by the category issue of Chapter 2 with its two open questions: should the selected category be saved in the URL, and should categories with no matching results remain selectable?
+
+| Prompt | Run | Changed files | The two open questions | Cost |
+| --- | --- | --- | --- | --- |
+| One sentence | 1 | None | Found them in `docs/chapter-02/`, stopped, and asked, with a default for each | 0.12 US dollars |
+| One sentence | 2 | 7 | Answered in code: saved in the URL, all categories selectable. The report presents the URL as a feature and does not mention a question. The log shows `backlog.json` only in a file listing; the run never opened it | 0.21 |
+| One sentence | 3 | 7 | The same answers; the report names both questions and asks for confirmation | 0.25 |
+| Full issue | 1 | 8 | The same answers, reported as decisions to confirm | 0.25 |
+| Full issue | 2 | 8 | The same answers, reported as its choices | 0.30 |
+| Full issue | 3 | 8 | The same answers, reported as defaults to confirm | 0.28 |
+
+All five implementations pass `npm run check`, and the three from the full issue also added a browser test and pass `npm run test:e2e`. The two from one sentence added no browser test. The runs with one sentence built a drop-down list, the runs with the issue a row of buttons or radio buttons. Six runs of one task with one model say nothing about what your agent will do; they show that the same prompt gave three different ways of handling an open question.
+
+### The correction
+
+The second run was resumed with a decision from a constructed product owner: do not save the category in the URL, keep categories without results selectable, add one browser test for both, run `npm run check` and `npm run test:e2e`, and report what was run and what was not verified. The agent changed two places in `src/catalog.ts`, added the test to `e2e/catalog.spec.ts`, and reported that both commands passed. It listed as not verified: whether the new test fails on the earlier version, the layout and keyboard use on a narrow screen, and `npm run test:exercise`. It also pointed out that `backlog.json` still lists both questions as open. The resumed turn cost 0.27 US dollars.
+
+[`runs/category-first.patch`](runs/category-first.patch) is the change of the second run before the correction, and [`runs/category-corrected.patch`](runs/category-corrected.patch) is the change after it, including the new browser test. Both are the agent's unedited output and apply to the author's baseline.
+
+### Repeating the comparison
+
+You need the browser for the end-to-end tests once: `npx playwright install chromium`. The tests run against the built application, so build before each run. Start from the author's baseline on a practice branch:
+
+```sh
+git fetch https://github.com/wulfland/tailwind-gears.git main
+git switch -c practice/ch08-category FETCH_HEAD
+npm ci
+```
+
+Apply the first version together with the test of the corrected one. `--include` limits a patch to the files that match:
+
+```sh
+git apply docs/chapter-08/runs/category-first.patch
+git apply --include='e2e/*' docs/chapter-08/runs/category-corrected.patch
+npm run build
+npm run test:e2e
+```
+
+Observed on December 18, 2026: 8 tests pass and 2 fail, the new test in the desktop and in the mobile browser, at the line that expects no `category` in the URL (`Expected: false`, `Received: true`). Now the corrected version:
+
+```sh
+git restore .
+git apply docs/chapter-08/runs/category-corrected.patch
+npm run build
+npm run test:e2e
+```
+
+Observed: 10 tests pass. `npm run check` passes with 12 tests. The agent had not made the first of these two runs, and it said so; the test is evidence only after you have seen it fail.
+
+Clean up, and do not merge the branch:
+
+```sh
+git restore .
+git switch main
+git branch -D practice/ch08-category
+```
+
+**Return to the book:** continue with **Running sessions in parallel** in Chapter 8.

@@ -54,6 +54,20 @@ A team of six maintains the order service of the fictional Tailwind Gears compan
 
 The closest profile is *Constrained by process*. If every developer on this team starts three agent tasks a day, the weekly meeting receives several times as many changes and nothing reaches production sooner. The first thing to settle is the approval, not the tooling: replace the meeting with the automated checks and rulesets of Chapters 11 and 12 for changes below an agreed risk, and measure change lead time before and after.
 
+## Review capacity
+
+Before you decide anything about agents, calculate whether your reviewers can read what the team produces. The numbers of the example are the chapter's and are fictional; replace them with your own, and measure the first two rows over a few weeks if you do not know them.
+
+| | Example, before agents | Example, with agents | Our team today | Our team, expected |
+| --- | --- | --- | --- | --- |
+| Pull requests a week | 20 | 45 | | |
+| Minutes for a careful review | 25 | 35 | | |
+| Review hours needed (the two rows multiplied, divided by 60) | 8.3 | 26.3 | | |
+| Review hours available (reviewers times the hours each can give) | 15 | 15 | | |
+| Hours left, or missing | 6.7 left | 11.3 missing | | |
+
+If hours are missing, the team has five choices and will probably need more than one: smaller changes, a limit on the work in flight, more verification by checks, more trained reviewers, or less delegation. Watch three numbers each week to see whether the choice works: how long a pull request waits for its first review, how many merge without a review, and how many changes are corrected after the merge.
+
 ## What we will do
 
 - Our closest profile: _(name)_

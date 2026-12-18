@@ -17,6 +17,14 @@ A step ends when its exit condition is met, not after a fixed time. A person can
 | 3. Delegate under review | Writes the issue, the acceptance check, and the limits for an agent | Reviews the brief before the agent starts, and the pull request after | Briefs for one kind of task need no correction | The readiness questions of Chapter 2; Chapter 8 |
 | 4. Own a gate | Is the named reviewer for one kind of agent change, and adds a check when a defect gets past the existing ones | Samples the reviews instead of repeating them | Has found a defect the checks missed, added the check, and told the team | Dependency updates in Chapter 15; documentation in Chapter 16 |
 
+The exit conditions name evidence. Behind them stand five things a person on this path must be able to do without an assistant and without a colleague at their side. Check them from time to time, on real work:
+
+- Read code they have never seen and say what it does.
+- Find the cause of a failure from a log and a stack trace.
+- Design a test that fails for the right reason.
+- Reason about data: say what a migration does to the rows that already exist.
+- Explain why the system behaved as it did in production.
+
 For each person on the path, write down:
 
 - The kind of work and the current step: _(for example: API changes, step 2)_
