@@ -128,9 +128,13 @@ node docs/chapter-10/grade.mjs --branch practice/ch10-trial-1 --branch practice/
 
 On December 17, 2026, three trials of Claude Code and three of Copilot CLI were accepted, six of six, and all six made the same two-line fix. Do not read this as a score for either agent. The task is tiny, its issue names the file and the acceptance checks, and a fix for it is public in the sample's history. An eval in which every trial passes tells you that the graders run and that the task is too easy to tell two agents apart. It becomes useful as a regression eval, which you repeat when the model or your instructions change, or with a harder task.
 
+Record with every result what was evaluated: the date, the tool and its version, the model, the instruction files in the repository, the commands the agent was allowed to run, the number of trials, the graders, and the threshold you set beforehand. For the six trials above: Claude Code 2.1.332 and Copilot CLI 1.0.129-2, the model Claude Sonnet 5.5, the working agreement in `.github/copilot-instructions.md` and no `AGENTS.md`, non-interactive runs with a list of allowed commands and no access to push, three trials per tool, the six graders, and no threshold, which is why they are an example and not a decision. The chapter's Table 10.4 sets these trials beside the runs of the price filter and the category filter in the [Chapter 8 guide](../chapter-08/README.md).
+
 ### Part 4: Deciding who decides
 
-Open [`gate-table.md`](gate-table.md) and fill in one row for the kind of change you graded: the blast radius if it is wrong, how fast you can take it back, which of the six graders run as deterministic gates, and which person decides when they pass. The template's three example rows are a starting point; replace them with your own.
+Open [`gate-table.md`](gate-table.md) and fill in one row for the kind of change you graded: what it can influence if it is wrong, with whose rights it runs, how fast you can take it back, which of the six graders run as deterministic gates, and which person decides when they pass. The template's three example rows are a starting point; replace them with your own.
+
+Then test the row against two changes that look harmless by their path. Would a pull request that edits only `.github/copilot-instructions.md` fall into your low tier, because it is Markdown? It changes what every later agent session in the repository is told. And would a new file in `tests/` fall into it? Open `.github/workflows/ci.yml` and read which permissions and secrets the job that runs the tests has. In this sample, the job has `contents: read` and uses no secret, so an added test stays in the low tier. In your own repository, the answer may differ: write the files that carry instructions or run with privileges into the high tier by name.
 
 ### What the result means
 
