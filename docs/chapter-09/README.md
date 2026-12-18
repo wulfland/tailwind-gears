@@ -1,6 +1,6 @@
 # Chapter 9: optional lifecycle exercises
 
-The chapter can be read without doing the activities. This guide keeps each activity's starting point, instructions, expected result, and the point where you return to the book together. The product data is fictional. The draft release notes and the draft incident summary are constructed examples with deliberate mistakes; the list of merged pull requests and the two log files are real records from the author's machine and from this repository. Where the guide reports what an assistant wrote, it names the date, the tool, and the number of runs. What an assistant writes differs by model, version, and day, so the guide tells you what to check, not what to expect word for word. Nothing here authorizes changes in the author's repository.
+The chapter can be read without doing the activities. This guide keeps each activity's starting point, instructions, expected result, and the point where you return to the book together. The product data is fictional. The draft release notes and the two draft incident summaries are constructed examples with deliberate mistakes; the list of merged pull requests and the two log files are real records from the author's machine and from this repository. Where the guide reports what an assistant wrote, it names the date, the tool, and the number of runs. What an assistant writes differs by model, version, and day, so the guide tells you what to check, not what to expect word for word. Nothing here authorizes changes in the author's repository.
 
 Use **your fork** and practice branches that you delete afterward. Nothing in this guide creates a release, an issue, or a setting in your GitHub account.
 
@@ -133,9 +133,10 @@ You will cause a small incident on your own machine, watch a probe catch it, tak
 
 | Part | Question | How you find out | AI plan needed |
 | --- | --- | --- | --- |
-| 1 | What does a plausible summary written from memory get wrong? | The checker compares a constructed summary with saved logs | No |
+| 1 | What can a plausible summary written without the logs get wrong? | The checker compares a constructed summary with saved logs | No |
 | 2 | When did the failure start and end? | A probe and a release script write two logs | No |
 | 3 | Does your summary match the logs? | You write a summary and check it | Optional |
+| 4 | What can a summary with correct times still get wrong? | You read a second constructed summary against the logs | No |
 
 The checker reads each line of a summary, decides from its words which event the line describes (the release, the first failing probe, the rollback, or the first passing probe after it), and compares the time on the line with that event in the logs. It accepts a difference of 5 seconds when the line gives seconds, and the same minute when it gives only minutes. When a line gives several times, such as "from the first failure at 10:12:04 to the recovery at 10:13:04", each time may fit any event the line names. A time copied with its milliseconds from another line of the logs is printed as `in the logs` and is not counted as a problem. It also compares any duration with the time from the first failure to the recovery. It cannot tell whether the cause you wrote is right.
 
@@ -151,7 +152,7 @@ npm ci
 
 ### Part 1: Checking a constructed summary
 
-1. Open [`samples/summary-draft.md`](samples/summary-draft.md), a summary written as if from memory, and the two logs from the author's replay on December 15, 2026: [`samples/probe-log.txt`](samples/probe-log.txt) and [`samples/deploy-log.txt`](samples/deploy-log.txt).
+1. Open [`samples/summary-draft.md`](samples/summary-draft.md), a constructed summary written as somebody might write it without the logs, and the two logs from the author's replay on December 15, 2026: [`samples/probe-log.txt`](samples/probe-log.txt) and [`samples/deploy-log.txt`](samples/deploy-log.txt).
 2. Run the checker:
 
 ```sh
@@ -160,7 +161,7 @@ node docs/chapter-09/check-summary.mjs docs/chapter-09/samples/summary-draft.md 
 
 On the author's machine, it confirmed two times and reported three problems, with exit status 1. The first failure was at 17:43:31, not 17:45; the rollback, at 17:44:29, has no time in the summary; and the impact lasted 1 minute, from 17:43:31 to 17:44:31, not about 3 minutes.
 
-The result of part 1 is the pattern you will look for in your own summary: the times people remember are later than the logs, and the durations are longer.
+The result of part 1 is a list of what to look for in your own summary: a time that is only roughly right, an event without a time, and a duration that nobody measured. The draft is constructed, so it shows what the checker finds and not how people usually err.
 
 ### Part 2: Causing and ending the incident
 
@@ -234,9 +235,38 @@ Fix what it reports until every line is `ok`, it prints `Every time and the dura
 
 For comparison, Claude Code and Copilot CLI each drafted the summary three times on December 17, 2026, from the two saved logs of part 1. In all six, the four event times and the duration were right, and none claimed a cause. One said that 31 probes had failed; the log has 30. The checker does not count probes, so it passed that summary. Read every number the checker does not mention against the logs yourself.
 
+### Part 4: Reading what no script checks
+
+A summary can have every time right and still say things the record does not support. [`samples/summary-impact.md`](samples/summary-impact.md) is a second constructed draft of the same incident.
+
+1. Run the checker on it:
+
+```sh
+node docs/chapter-09/check-summary.mjs docs/chapter-09/samples/summary-impact.md docs/chapter-09/samples/probe-log.txt docs/chapter-09/samples/deploy-log.txt
+```
+
+Observed on December 18, 2026: five `ok` lines, `Every time and the duration match the logs.`, and exit status 0.
+
+2. Now read the draft sentence by sentence next to the two logs, and mark every statement that no log line supports. Do this before you read on.
+
+3. Compare your marks with this list:
+
+| Statement in the draft | What the logs say |
+| --- | --- |
+| "the on-call engineer was alerted" | Nothing. The probe wrote a line; no log records that a person was told. Detection by a probe and detection by a person are two events |
+| "all customers could search again" | The three requests of the probe passed again. The logs contain no customer |
+| "the catalog search was unavailable" | Every line of the probe log shows `Helmet 200`. One kind of search failed, the one with a parenthesis |
+| "About 40 customers were affected" | Nothing. The probe is one synthetic client, and the logs do not count visitors |
+| "roughly 2 percent of all searches failed" | Nothing. The logs do not contain the searches of visitors |
+| "the search library does not validate its input" | Nothing. The logs show a status 500 after a release. The cause is in the code of candidate A, which builds a regular expression from the visitor's text; no library is involved |
+
+A sentence for the impact that the record supports: for one minute, between the probe's first failure at 17:43:31 and its first success at 17:44:31, a search for `(` answered with status 500; the logs do not show whether a visitor ran such a search. To say more, a real system needs its request log or its telemetry.
+
+4. If you drafted your own summary with an assistant in part 3, read it the same way. Add this sentence to the prompt and compare the drafts: `State only what a log line supports, and write "not in the logs" for the number of affected users and for the cause.`
+
 ### What the result means
 
-Your summary's times and duration now match the record, and you have seen how far a summary written from memory drifts in a one-minute incident. The timeline and the impact are the parts an assistant can draft from logs and a script can check. The cause, the lessons, and the follow-up are the parts that need people who know the system.
+Your summary's times and duration now match the record, and you have seen that matching times are the smaller part of a correct summary. The timeline and the impact are the parts an assistant can draft from logs and a script can check. The cause, the lessons, and the follow-up are the parts that need people who know the system.
 
 The limits: the probe asks three questions, so it notices only failures those questions reach. The checker matches times by keywords in each line, so a line that uses unusual words for an event may be reported as unsupported; reword it rather than changing the checker. On a line with several events it cannot tell which time belongs to which event, so read those lines yourself. A real incident has more than four events, and its summary needs more than a timeline.
 
