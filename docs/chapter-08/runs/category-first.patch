@@ -1,0 +1,192 @@
+diff --git a/server/app.ts b/server/app.ts
+index fc8df67..50f5897 100644
+--- a/server/app.ts
++++ b/server/app.ts
+@@ -1,20 +1,21 @@
+ import express from 'express'
+ import { listProducts, products } from './catalog.ts'
+-import type { SortOrder } from '../shared/product.ts'
++import { categories, type Category, type SortOrder } from '../shared/product.ts'
+ 
+ export function createApp() {
+   const app = express()
+   app.disable('x-powered-by')
+   app.get('/api/health', (_request, response) => response.json({ status: 'ok' }))
+   app.get('/api/products', (request, response) => {
+-    const { q = '', sort = 'featured', inStock = 'false' } = request.query
++    const { q = '', sort = 'featured', inStock = 'false', category } = request.query
+     if (typeof q !== 'string' || q.length > 120 || typeof sort !== 'string' ||
+       !['featured', 'name', 'price-asc', 'price-desc'].includes(sort) ||
+-      !['true', 'false'].includes(inStock as string)) {
++      !['true', 'false'].includes(inStock as string) ||
++      (category !== undefined && !categories.includes(category as Category))) {
+       response.status(400).json({ error: 'Invalid catalog query.' })
+       return
+     }
+-    const result = listProducts(q, sort as SortOrder, inStock === 'true')
++    const result = listProducts(q, sort as SortOrder, inStock === 'true', category as Category | undefined)
+     response.json({ products: result, total: result.length })
+   })
+   app.get('/api/products/:id', (request, response) => {
+diff --git a/server/catalog.ts b/server/catalog.ts
+index 405e3ab..e3f277c 100644
+--- a/server/catalog.ts
++++ b/server/catalog.ts
+@@ -1,4 +1,4 @@
+-import type { Product, SortOrder } from '../shared/product.ts'
++import type { Category, Product, SortOrder } from '../shared/product.ts'
+ 
+ export const products: Product[] = [
+   { id: 'ridge-helmet', name: 'Ridge Helmet', category: 'Protection', priceCents: 7900, color: 'Moss green', inStock: true, image: '/products/ridge-helmet.png', description: 'A vented cycling helmet with a matte shell and an adjustable fit. Built for the everyday ride.', specs: ['Adjustable rear dial', 'Removable lining', 'Medium / 54-58 cm'] },
+@@ -11,10 +11,10 @@ export const products: Product[] = [
+   { id: 'trail-bottle', name: 'Trail Bottle', category: 'Accessories', priceCents: 2800, color: 'Moss green', inStock: true, image: '/products/trail-bottle.png', description: 'A larger everyday bottle for longer routes, with a grippy body and a removable cap.', specs: ['750 ml capacity', 'Pull-top cap', 'BPA-free body'] },
+ ]
+ 
+-export function listProducts(query = '', sort: SortOrder = 'featured', inStock = false): Product[] {
++export function listProducts(query = '', sort: SortOrder = 'featured', inStock = false, category?: Category): Product[] {
+   const term = query.trim()
+   const result = products.filter(product =>
+-    product.name.includes(term) && (!inStock || product.inStock),
++    product.name.includes(term) && (!inStock || product.inStock) && (!category || product.category === category),
+   )
+   if (sort === 'price-asc') result.sort((left, right) => left.priceCents - right.priceCents)
+   if (sort === 'price-desc') result.sort((left, right) => right.priceCents - left.priceCents)
+diff --git a/shared/product.ts b/shared/product.ts
+index 2dd5c6e..72fd789 100644
+--- a/shared/product.ts
++++ b/shared/product.ts
+@@ -1,7 +1,10 @@
++export const categories = ['Protection', 'Accessories', 'Bags'] as const
++export type Category = typeof categories[number]
++
+ export interface Product {
+   id: string
+   name: string
+-  category: 'Protection' | 'Accessories' | 'Bags'
++  category: Category
+   priceCents: number
+   color: string
+   inStock: boolean
+diff --git a/src/catalog.css b/src/catalog.css
+index 343404d..0b56132 100644
+--- a/src/catalog.css
++++ b/src/catalog.css
+@@ -45,6 +45,9 @@ input[type='search']::-webkit-search-cancel-button { display: none; }
+ .toolbar-options { display: flex; gap: 28px; align-items: center; }
+ .stock-control { display: flex; gap: 8px; align-items: center; font-size: 12px; white-space: nowrap; cursor: pointer; }
+ .stock-control input { width: 16px; height: 16px; accent-color: var(--green); }
++.category-control { display: flex; gap: 10px; align-items: center; font-size: 12px; }
++.category-control label { color: var(--muted); }
++.category-control select { font-size: 12px; padding: 10px 22px 10px 8px; color: inherit; border: 0; background: transparent; }
+ .sort-control { display: flex; gap: 10px; align-items: center; font-size: 12px; }
+ .sort-control label { color: var(--muted); }
+ .sort-control select { font-size: 12px; padding: 10px 22px 10px 8px; color: inherit; border: 0; background: transparent; max-width: 180px; }
+@@ -105,8 +108,8 @@ dialog::backdrop { background: #17291e77; }
+   .edition, .collection-note, .footer-number { display: none; }
+   .catalog-heading { padding: 32px 0 28px; } h1 { font-size: 34px; } .intro { font-size: 13px; margin-top: 12px; }
+   .toolbar { flex-direction: column; align-items: stretch; gap: 12px; padding: 14px 0; }
+-  .search-field { width: 100%; min-width: 0; } .toolbar-options { justify-content: space-between; }
+-  .sort-control { gap: 3px; } .sort-control select { max-width: 163px; }
++  .search-field { width: 100%; min-width: 0; } .toolbar-options { justify-content: space-between; flex-wrap: wrap; }
++  .sort-control, .category-control { gap: 3px; } .sort-control select { max-width: 163px; }
+   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 14px; }
+   .product-meta { gap: 5px 5px; } .product-meta h2 { font-size: 16px; } .price { font-size: 13px; }
+   .item-number { top: 10px; left: 10px; } .product-arrow { width: 25px; height: 25px; bottom: 8px; right: 8px; }
+diff --git a/src/catalog.ts b/src/catalog.ts
+index 1b6931b..e9ee01a 100644
+--- a/src/catalog.ts
++++ b/src/catalog.ts
+@@ -4,7 +4,7 @@ import '@fontsource/public-sans/400.css'
+ import '@fontsource/public-sans/500.css'
+ import './catalog.css'
+ import { createIcons, ArrowUpRight, Bike, Search, X, RotateCcw } from 'lucide'
+-import type { Product } from '../shared/product.ts'
++import { categories, type Product } from '../shared/product.ts'
+ 
+ const app = document.querySelector<HTMLDivElement>('#app')!
+ app.innerHTML = `
+@@ -20,7 +20,7 @@ app.innerHTML = `
+     </section>
+     <form class="toolbar" role="search" aria-label="Search the catalog">
+       <div class="search-field"><i data-lucide="search"></i><label class="sr-only" for="query">Search products</label><input id="query" name="q" type="search" placeholder="Search products" maxlength="120" autocomplete="off"><button class="icon-button clear-search" type="button" aria-label="Clear search" title="Clear search" hidden><i data-lucide="x"></i></button></div>
+-      <div class="toolbar-options"><label class="stock-control"><input id="stock" type="checkbox">In stock only</label><div class="sort-control"><label for="sort">Sort</label><select id="sort"><option value="featured">Featured</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option><option value="name">Name: A to Z</option></select></div></div>
++      <div class="toolbar-options"><div class="category-control"><label for="category">Category</label><select id="category"><option value="">All</option>${categories.map(name => `<option value="${name}">${name}</option>`).join('')}</select></div><label class="stock-control"><input id="stock" type="checkbox">In stock only</label><div class="sort-control"><label for="sort">Sort</label><select id="sort"><option value="featured">Featured</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option><option value="name">Name: A to Z</option></select></div></div>
+     </form>
+     <div class="results-heading"><p id="result-count" role="status" aria-live="polite">Loading collection...</p><span>EUR / VAT INCLUDED</span></div>
+     <div id="results" aria-busy="true"><div class="loading-state">Loading products...</div></div>
+@@ -31,7 +31,8 @@ app.innerHTML = `
+ 
+ const queryInput = document.querySelector<HTMLInputElement>('#query')!
+ const stockInput = document.querySelector<HTMLInputElement>('#stock')!
+-const sortInput = document.querySelector<HTMLSelectElement>('#sort')!
++const categoryInput = document.querySelector<HTMLSelectElement>('#category')!
++const sortInput =document.querySelector<HTMLSelectElement>('#sort')!
+ const clearButton = document.querySelector<HTMLButtonElement>('.clear-search')!
+ const results = document.querySelector<HTMLDivElement>('#results')!
+ const count = document.querySelector<HTMLParagraphElement>('#result-count')!
+@@ -71,6 +72,7 @@ async function loadProducts() {
+   const parameters = new URLSearchParams()
+   if (queryInput.value.trim()) parameters.set('q', queryInput.value.trim())
+   if (stockInput.checked) parameters.set('inStock', 'true')
++  if (categoryInput.value) parameters.set('category', categoryInput.value)
+   if (sortInput.value !== 'featured') parameters.set('sort', sortInput.value)
+   history.replaceState(null, '', parameters.size ? `?${parameters}` : location.pathname)
+   clearButton.hidden = !queryInput.value
+@@ -101,6 +103,7 @@ function requestProducts() {
+ function resetFilters() {
+   queryInput.value = ''
+   stockInput.checked = false
++  categoryInput.value = ''
+   sortInput.value = 'featured'
+   requestProducts()
+   queryInput.focus()
+@@ -117,6 +120,7 @@ queryInput.addEventListener('input', () => {
+   debounce = setTimeout(() => void loadProducts(), 180)
+ })
+ stockInput.addEventListener('change', requestProducts)
++categoryInput.addEventListener('change', requestProducts)
+ sortInput.addEventListener('change', requestProducts)
+ clearButton.addEventListener('click', () => {
+   queryInput.value = ''
+@@ -145,7 +149,9 @@ dialog.addEventListener('click', event => {
+ const initialParameters = new URLSearchParams(location.search)
+ queryInput.value = (initialParameters.get('q') ?? '').slice(0, 120)
+ stockInput.checked = initialParameters.get('inStock') === 'true'
+-const initialSort = initialParameters.get('sort') ?? 'featured'
++const initialCategory = initialParameters.get('category') ?? ''
++categoryInput.value = (categories as readonly string[]).includes(initialCategory) ? initialCategory : ''
++const initialSort =initialParameters.get('sort') ?? 'featured'
+ sortInput.value = ['featured', 'name', 'price-asc', 'price-desc'].includes(initialSort) ? initialSort : 'featured'
+ refreshIcons()
+ void loadProducts()
+\ No newline at end of file
+diff --git a/tests/api.test.ts b/tests/api.test.ts
+index 52c17a4..8ca7d74 100644
+--- a/tests/api.test.ts
++++ b/tests/api.test.ts
+@@ -23,7 +23,7 @@ test('health and catalog respond with JSON', async () => {
+ })
+ 
+ test('invalid queries are rejected', async () => {
+-  for (const query of ['sort=invalid', 'q=one&q=two', 'inStock=maybe', `q=${'a'.repeat(121)}`]) {
++  for (const query of ['sort=invalid', 'q=one&q=two', 'inStock=maybe', 'category=Nope', 'category=Bags&category=Protection', `q=${'a'.repeat(121)}`]) {
+     assert.equal((await fetch(`${baseUrl}/api/products?${query}`)).status, 400)
+   }
+ })
+diff --git a/tests/catalog.test.ts b/tests/catalog.test.ts
+index ff0427f..8639c73 100644
+--- a/tests/catalog.test.ts
++++ b/tests/catalog.test.ts
+@@ -27,6 +27,12 @@ test('sorting leaves source order intact', () => {
+   assert.equal(products[0].id, 'ridge-helmet')
+ })
+ 
++test('category filtering can be combined with search and stock', () => {
++  assert.deepEqual(listProducts('', 'featured', false, 'Bags').map(product => product.id), ['field-pannier', 'frame-bag'])
++  assert.deepEqual(listProducts('Lock', 'featured', true, 'Accessories'), [])
++  assert.equal(listProducts('', 'featured', true, 'Accessories').length, 3)
++})
++
+ test('product identifiers and asset paths are unique', () => {
+   assert.equal(new Set(products.map(product => product.id)).size, products.length)
+   assert.equal(new Set(products.map(product => product.image)).size, products.length)

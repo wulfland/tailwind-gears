@@ -22,6 +22,8 @@ Personal plans and unapproved tools are not used on company code.
 
 - Never paste credentials, keys, customer data, or personal data into a prompt or an issue an agent reads.
 - Repositories marked TODO (for example, regulated or customer-specific) are excluded from AI tools, or limited to TODO.
+- Personal data: TODO (who confirmed that the vendor's data processing agreement covers these tools, where the data is processed, and whether an impact assessment is needed; in the EU, ask your data protection officer).
+- Employee data: TODO (which usage metrics and logs exist per person, who may see them, and that they are not used to rate individuals; where a works council exists, the agreement with it).
 
 ## 4. What AI may and may not do
 
@@ -44,6 +46,8 @@ Every change passes the same gates, whoever or whatever wrote it. The gate table
 - External contributors follow TODO (link to `CONTRIBUTING.md`): disclose AI assistance, and the contributor remains responsible for the license and the sign-off.
 
 ## 8. Incidents and exceptions
+
+- Rollout: TODO (who was trained and when, where the approved tools are requested, and when the use of tools is asked about again).
 
 - A suspected leak, a license problem, or an agent acting outside this policy goes to TODO within TODO hours.
 - Exceptions are requested from the owner, recorded with a reason and an end date, and reviewed at the next review date.

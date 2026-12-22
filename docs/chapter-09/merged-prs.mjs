@@ -27,7 +27,7 @@ for (let page = 1; page <= 5; page++) {
     const mergedAt = pull.merged_at && new Date(pull.merged_at)
     if (mergedAt && mergedAt >= since && mergedAt <= until) {
       merged.push({ number: pull.number, title: pull.title, author: pull.user.login, mergedAt: pull.merged_at,
-        labels: pull.labels.map(label => label.name), url: pull.html_url })
+        labels: pull.labels.map(label => label.name), url: pull.html_url, description: pull.body ?? '' })
     }
   }
   if (pulls.length < 100) break

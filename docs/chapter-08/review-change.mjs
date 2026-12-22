@@ -17,7 +17,12 @@ const run = command => {
 }
 
 // Committed and uncommitted changes against the base, so the script works before and after a commit.
-const changed = git(`diff --name-only ${base}`).split('\n').filter(Boolean)
+// `git diff` does not list files that Git does not track yet, so they are added. A rename counts as two files.
+const lines = text => text.split('\n').filter(Boolean)
+const changed = [...new Set([
+  ...lines(git(`diff --name-only --no-renames ${base}`)),
+  ...lines(git('ls-files --others --exclude-standard --full-name :/')),
+])].sort()
 const expected = path => /^(server|shared|tests)\//.test(path)
 const protectedPath = path => path.startsWith('exercises/') || /^package(-lock)?\.json$/.test(path)
 
