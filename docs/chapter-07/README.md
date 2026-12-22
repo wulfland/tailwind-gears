@@ -9,11 +9,11 @@ Use **your fork** and practice branches that you delete afterward. Both activiti
 
 GitHub product instructions were checked against official documentation on November 29, 2026, and the pages on custom instructions again on December 3, 2026. Each activity has a route that needs no Copilot plan. The editor steps need Copilot Chat in an editor; Copilot Free is enough, and each chat or agent request counts against its monthly allowance. On a personal Copilot plan, read the setting __Allow GitHub to use my data for AI model training__ in your Copilot settings before you start (see [Managing GitHub Copilot policies as an individual subscriber](https://docs.github.com/en/copilot/how-tos/manage-your-account/manage-policies)). Nothing here starts a session in the cloud or creates a cloud resource. Public practice material must not contain real customer information or credentials.
 
-The files are the script [`check-instructions.mjs`](check-instructions.mjs), the instruction file [`tests.instructions.md`](tests.instructions.md), and the script [`predict.ts`](predict.ts). The results quoted below were observed on the author's machine on November 29, 2026, with Node.js 26.12. The Copilot steps were run on December 17, 2026, with Copilot CLI 1.0.129-2 and the model Claude Sonnet 5.5; they were not run in an editor. The prices that the chapter refers to are in [`plans-and-prices.md`](plans-and-prices.md), as of November 29, 2026. Do not claim an observation unless you made it.
+The files are the script [`check-instructions.mjs`](check-instructions.mjs), the instruction file [`tests.instructions.md`](tests.instructions.md), and the script [`predict.ts`](predict.ts). The results quoted below were observed on the author's machine on November 29, 2026, with Node.js 26.12. The Copilot steps were run on December 17, 2026, with Copilot CLI 1.0.129-2 and the model Claude Sonnet 5.5; they were not run in an editor. The prices that the chapter refers to are in [`plans-and-prices.md`](plans-and-prices.md), as of November 29, 2026, with the notes on cloud access, credits, budgets, and token prices updated on December 22, 2026. Do not claim an observation unless you made it.
 
 ## Checking that Copilot reads your instructions
 
-**Starting point:** Git, Node.js 24 LTS, and a local clone of your fork. Steps 1 to 4 need no Copilot plan and no installed dependencies. Steps 5 to 8 need Copilot Chat in an editor. Allow about 20 minutes.
+**Starting point:** Git, Node.js 24 LTS, and a local clone of your fork with a clean working tree, which means that `git status --short` prints nothing. Steps 1 to 4 need no Copilot plan and no installed dependencies. Steps 5 to 8 need Copilot Chat in an editor. Allow about 20 minutes.
 
 ### What you are doing and why
 
@@ -178,16 +178,17 @@ The last two runs produced the same test, word for word, so without the extra ru
 
 ### Cleaning up
 
-9. Remove the practice files and the branch:
+9. Remove the practice files, check that the working tree is clean, switch back to the branch you started from, and delete the practice branch:
 
 ```sh
 git restore .
 rm .github/instructions/tests.instructions.md
+git status --short
 git switch main
-git branch -D practice/ch07-instructions
+git branch -d practice/ch07-instructions
 ```
 
-`git restore .` discards uncommitted changes to files Git already tracks, such as an edit to the test file that you accepted by accident. The instruction file is new, so Git does not track it, and you delete it yourself. Afterward `git status --short` prints nothing.
+`git restore .` discards unstaged changes to files Git already tracks, such as an edit to the test file that you accepted by accident. The instruction file is new, so Git does not track it, and you delete it yourself. `git status --short` must then print nothing; if it prints a line, find out what the file is before you switch. Write the name of your starting branch in place of `main` if you started somewhere else. You committed nothing in this activity, so the practice branch holds no commit of its own, and `git branch -d` deletes it.
 
 The file is practice material. Leave your fork's `main` without it: the guides of Chapters 11 and 14 add instruction files of their own.
 
@@ -195,7 +196,7 @@ The file is practice material. Leave your fork's `main` without it: the guides o
 
 ## Taking one function through explain, refactor, test, and document
 
-**Starting point:** Git, Node.js 24 LTS, npm, and a local clone of your fork, with or without the search fix. Every step has a route with Copilot Chat or agent mode and a route by hand. Allow about 40 minutes.
+**Starting point:** Git, Node.js 24 LTS, npm, and a local clone of your fork with a clean working tree, with or without the search fix. Every step has a route with Copilot Chat or agent mode and a route by hand. Allow about 40 minutes.
 
 The function is `listProducts()` in [`server/catalog.ts`](../../server/catalog.ts). Each of the four jobs gets a check, and the check is what to look for:
 
@@ -267,7 +268,8 @@ conditions with one table that maps each SortOrder to a comparator.
 Context: server/catalog.ts and shared/product.ts are attached.
 Constraints: the behavior must not change. Do not touch the search
 condition, tests/, or exercises/. Add no dependency.
-Check: npm run check passes, and no test file has changed.
+Check: npm run check passes, and tests/ and exercises/ are unchanged,
+including staged or new files. Do not commit.
 Output: show me your plan first and wait for my go-ahead.
 ```
 
@@ -293,11 +295,13 @@ Then replace the three `if` lines and the `return result` line at the end of the
 
 ```sh
 npm run check
-git status --short --untracked-files=all tests exercises
+git status --short --untracked-files=all -- tests/ exercises/
 node --import tsx docs/chapter-07/predict.ts
 ```
 
-`npm run check` must pass with the same number of tests as before, 11 on the unfixed baseline. `git status --short` followed by folder names lists every file in those folders that differs from the last commit: changed, staged, deleted, or new. `--untracked-files=all` names each new file instead of only its folder. Here the command must print nothing, because a refactoring that needs a changed test has changed the behavior. A plain `git diff --stat` is not enough for this check: it is silent about a new file and about a change that an agent has already staged with `git add`. The third command must print the same seven lines as in step 3.
+`npm run check` must pass with the same number of tests as before, 11 on the unfixed baseline. `git status --short` followed by folder names lists every file in those folders that differs from the last commit: changed, staged, deleted, or new. `--untracked-files=all` names each new file instead of only its folder, and `--` separates the options from the folder names. Here the command must print nothing, because a refactoring that needs a changed test has changed the behavior. A plain `git diff --stat` is not enough for this check: it is silent about a new file and about a change that an agent has already staged with `git add`. The third command must print the same seven lines as in step 3.
+
+The status command compares with the last commit, so run it before anything is committed. If an agent has already committed its work, the command is silent even when a test changed. Compare with the commit you started from instead: `git diff --stat main -- tests/ exercises/` must print nothing.
 
 If the second command prints a line, stop before you commit. ` M` or `M ` in front of a name means an existing test was edited, `??` means a new file, and ` D` a deleted one. Open the file with `git diff HEAD -- tests exercises`, find out why the refactoring needed it, and discard the change with `git restore --staged --worktree tests exercises` unless you can explain it. A new file is removed with `git clean -n tests exercises` to preview and `git clean -f tests exercises` to delete.
 
@@ -314,7 +318,7 @@ git commit -m "Refactor: table of comparators"
 git restore server/catalog.ts
 ```
 
-`git restore` followed by a file name discards the uncommitted changes in that file and brings back the committed version. Now delete the `name:` row from the table and run `npm run build`. Observed: the build fails with error `TS2741`, `Property 'name' is missing`, because the table's type demands an entry for every sort order. Undo that change with the same command.
+`git restore` followed by a file name discards the unstaged changes in that file and brings back the version in the index, which is the committed version as long as you have staged nothing. Now delete the `name:` row from the table and run `npm run build`. Observed: the build fails with error `TS2741`, `Property 'name' is missing`, because the table's type demands an entry for every sort order. Undo that change with the same command.
 
 ### Testing
 
@@ -348,7 +352,7 @@ git commit -m "Test: partial name match"
 (term === '' || product.name.split(' ').includes(term))
 ```
 
-On a fork with the search fix, the condition usually reads `product.name.toLowerCase().includes(term)`; put `.split(' ')` before `.includes(term)` in the same way. Run `npm test`. Observed on the unfixed baseline: one test of twelve fails, `search matches part of a product name`. Without the new test, all eleven pass with this change, and the catalog would stop finding a product by the first letters of its name. On a fork whose own regression tests already contain part of a name, such as `helm`, one of them fails as well. Undo the change:
+On a fork with the search fix, the condition usually reads `product.name.toLowerCase().includes(term)`; put `.split(' ')` before `.includes(term)` in the same way. Leave this change unstaged: after `git add`, the `git restore` below would no longer undo it. Run `npm test`. Observed on the unfixed baseline: one test of twelve fails, `search matches part of a product name`. Without the new test, all eleven pass with this change, and the catalog would stop finding a product by the first letters of its name. On a fork whose own regression tests already contain part of a name, such as `helm`, one of them fails as well. Undo the change:
 
 ```sh
 git restore server/catalog.ts
@@ -376,11 +380,16 @@ By hand, use this comment on the unfixed baseline; on a fork with the search fix
  */
 ```
 
-12. Check the comment sentence by sentence against the output of step 3: trimming is line 2, the letter case is line 7, the partial name is line 1, the stock flag is line 3, the sort orders are lines 4 and 5, and the untouched catalog is line 6. Strike every sentence that no line and no test supports. Then run `npm run check` once more.
+12. Check the comment sentence by sentence against the output of step 3: trimming is line 2, the letter case is line 7, the partial name is line 1, the stock flag is line 3, the sort orders are lines 4 and 5, and the untouched catalog is line 6. Strike every sentence that no line and no test supports. Then run `npm run check` once more and commit the comment on the practice branch:
+
+```sh
+git add server/catalog.ts
+git commit -m "Docs: comment for listProducts"
+```
 
 ### What two agents did with the four jobs
 
-On December 17, 2026, Copilot CLI and Claude Code 2.1.332 each did the four jobs once on the unfixed baseline, with the prompts printed above. Both explained the search as case-sensitive, showed a plan for the refactoring and changed nothing until they were told to go ahead, and built nearly the same table as the one above. `npm run check` passed, no test file changed in the refactoring, and the seven lines of step 3 were the same. Both wrote the same test for partial names, and it failed under the whole-word change of step 10. Every sentence in both comments agreed with the code; some of them, such as the sentence about an empty query, go beyond the seven lines, so you need the code or a test to back them. These are two runs of a small, well-tested function. They show that the checks work on an agent's result, not that the results will always be this good.
+On December 17, 2026, Copilot CLI and Claude Code 2.1.332 each did the four jobs once on the unfixed baseline, with the prompts printed above; the check line of the refactoring prompt then read "no test file has changed". Both explained the search as case-sensitive, showed a plan for the refactoring and changed nothing until they were told to go ahead, and built nearly the same table as the one above. `npm run check` passed, no test file changed in the refactoring, and the seven lines of step 3 were the same. Both wrote the same test for partial names, and it failed under the whole-word change of step 10. Every sentence in both comments agreed with the code; some of them, such as the sentence about an empty query, go beyond the seven lines, so you need the code or a test to back them. These are two runs of a small, well-tested function. They show that the checks work on an agent's result, not that the results will always be this good.
 
 ### What a vague and a precise prompt produced
 
@@ -424,13 +433,15 @@ All four fixes are acceptable. The difference is in what you know afterward: aft
 
 ### Cleaning up
 
-13. Discard what is not committed, switch back, and delete the branch:
+13. Check that the working tree is clean, switch back to the branch you started from, and delete the practice branch:
 
 ```sh
-git restore .
+git status --short
 git switch main
 git branch -D practice/ch07-workflows
 ```
+
+`git status --short` must print nothing. If it prints a line, an experiment is still in the working tree: read the change with `git diff HEAD` and discard it with `git restore --staged --worktree .` before you switch. Write the name of your starting branch in place of `main` if you started somewhere else. The practice branch holds three commits that no other branch contains, so `git branch -d` refuses with `error: the branch 'practice/ch07-workflows' is not fully merged`. `git branch -D` deletes the branch anyway, and its commits with it. That is right here, because all three are practice work; check the branch name before you press Enter.
 
 The branch is not merged on purpose. Chapter 13 generates a test suite for the same function and starts from the tests on your fork's `main`, and Chapter 16 restructures the search.
 
