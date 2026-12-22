@@ -1,0 +1,128 @@
+{
+  "repo": "wulfland/tailwind-gears",
+  "branch": "main",
+  "since": "2026-11-01T00:00:00.000Z",
+  "until": "2026-12-14T23:59:59.000Z",
+  "pulls": [
+    {
+      "number": 16,
+      "title": "Add Chapter 17: Repository slice exercise and team design templates",
+      "author": "wulfland",
+      "mergedAt": "2026-11-01T16:51:23Z",
+      "labels": [],
+      "url": "https://github.com/wulfland/tailwind-gears/pull/16"
+    },
+    {
+      "number": 17,
+      "title": "Add Chapter 18: A/B experiment and feedback synthesis exercises",
+      "author": "wulfland",
+      "mergedAt": "2026-11-04T15:40:05Z",
+      "labels": [],
+      "url": "https://github.com/wulfland/tailwind-gears/pull/17"
+    },
+    {
+      "number": 18,
+      "title": "Add Chapter 19: Enterprise organization and migration exercises",
+      "author": "wulfland",
+      "mergedAt": "2026-11-04T15:44:04Z",
+      "labels": [],
+      "url": "https://github.com/wulfland/tailwind-gears/pull/18"
+    },
+    {
+      "number": 20,
+      "title": "Chapter 11: correct the deploy.yml header comment",
+      "author": "wulfland",
+      "mergedAt": "2026-11-07T15:53:46Z",
+      "labels": [],
+      "url": "https://github.com/wulfland/tailwind-gears/pull/20"
+    },
+    {
+      "number": 21,
+      "title": "Chapter 13 guide: align with the reviewed chapter",
+      "author": "wulfland",
+      "mergedAt": "2026-11-08T13:40:20Z",
+      "labels": [],
+      "url": "https://github.com/wulfland/tailwind-gears/pull/21"
+    },
+    {
+      "number": 22,
+      "title": "Chapter 14: align the codespace activity with the reviewed chapter",
+      "author": "wulfland",
+      "mergedAt": "2026-11-09T16:56:25Z",
+      "labels": [],
+      "url": "https://github.com/wulfland/tailwind-gears/pull/22"
+    },
+    {
+      "number": 23,
+      "title": "Chapter 15: review fixes and a workflow lockfile for CI",
+      "author": "wulfland",
+      "mergedAt": "2026-11-11T18:56:04Z",
+      "labels": [],
+      "url": "https://github.com/wulfland/tailwind-gears/pull/23"
+    },
+    {
+      "number": 24,
+      "title": "Chapter 16: align the guide with the reviewed chapter",
+      "author": "wulfland",
+      "mergedAt": "2026-11-11T21:33:25Z",
+      "labels": [],
+      "url": "https://github.com/wulfland/tailwind-gears/pull/24"
+    },
+    {
+      "number": 19,
+      "title": "Chapter 20 companion guide: fork scorecard, canvas, ledger, and theater checklist",
+      "author": "wulfland",
+      "mergedAt": "2026-11-12T08:24:06Z",
+      "labels": [],
+      "url": "https://github.com/wulfland/tailwind-gears/pull/19"
+    },
+    {
+      "number": 27,
+      "title": "Chapter 20: align the guide with the reviewed chapter",
+      "author": "wulfland",
+      "mergedAt": "2026-11-27T06:34:43Z",
+      "labels": [],
+      "url": "https://github.com/wulfland/tailwind-gears/pull/27"
+    },
+    {
+      "number": 28,
+      "title": "Chapter 6 companion guide: judging exercise, candidate fixes, and worksheets",
+      "author": "wulfland",
+      "mergedAt": "2026-11-28T21:56:23Z",
+      "labels": [],
+      "url": "https://github.com/wulfland/tailwind-gears/pull/28"
+    },
+    {
+      "number": 29,
+      "title": "Chapter 6 guide: simpler start and explained commands for the judging exercise",
+      "author": "wulfland",
+      "mergedAt": "2026-11-29T07:55:36Z",
+      "labels": [],
+      "url": "https://github.com/wulfland/tailwind-gears/pull/29"
+    },
+    {
+      "number": 30,
+      "title": "Chapter 7 companion guide: instruction-file check and four everyday jobs",
+      "author": "wulfland",
+      "mergedAt": "2026-12-03T14:59:48Z",
+      "labels": [],
+      "url": "https://github.com/wulfland/tailwind-gears/pull/30"
+    },
+    {
+      "number": 31,
+      "title": "Chapter 7 guide: context and clearer Copilot steps for the instructions activity",
+      "author": "wulfland",
+      "mergedAt": "2026-12-09T14:34:10Z",
+      "labels": [],
+      "url": "https://github.com/wulfland/tailwind-gears/pull/31"
+    },
+    {
+      "number": 32,
+      "title": "Chapter 6: align the guide with the reviewed chapter",
+      "author": "wulfland",
+      "mergedAt": "2026-12-10T14:34:36Z",
+      "labels": [],
+      "url": "https://github.com/wulfland/tailwind-gears/pull/32"
+    }
+  ]
+}
